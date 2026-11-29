@@ -128,20 +128,20 @@ describe('POST /api/admin/login rate limits', () => {
     const blocked = await POST(
       loginRequest({
         email: 'admin@example.com',
-        forwardedFor: 'spoofed, 198.51.100.99, 104.16.0.99',
+        forwardedFor: 'spoofed, 198.51.100.99, 104.16.0.99, 10.0.0.5',
       }),
     );
     expect(blocked.status).toBe(429);
     expect(await blocked.json()).toEqual({ error: 'Too many requests' });
   });
 
-  it('uses the visitor IP (2 hops) for the IP rate limit, not the left-most XFF', async () => {
+  it('uses the visitor IP (3 hops) for the IP rate limit, not the left-most XFF', async () => {
     for (let i = 0; i < 10; i++) {
       const res = await POST(
         loginRequest({
           email: `user${i}@example.com`,
-          // Same visitor IP, changing CF edge on the right
-          forwardedFor: `spoofed, 203.0.113.50, 104.16.${i}.1`,
+          // Same visitor IP; CF edge + Render internal vary on the right
+          forwardedFor: `spoofed, 203.0.113.50, 104.16.${i}.1, 10.0.0.${i}`,
         }),
       );
       expect(res.status).not.toBe(429);
@@ -150,7 +150,7 @@ describe('POST /api/admin/login rate limits', () => {
     const blocked = await POST(
       loginRequest({
         email: 'another@example.com',
-        forwardedFor: '9.9.9.9, 203.0.113.50, 104.16.9.9',
+        forwardedFor: '9.9.9.9, 203.0.113.50, 104.16.9.9, 10.0.0.9',
       }),
     );
     expect(blocked.status).toBe(429);

@@ -23,8 +23,26 @@ export const siteConfig = {
     instagram: 'https://www.instagram.com/jmcanboyjewelry',
     twitter: null as string | null,
   },
-  /** TODO(owner) supply TikTok embed/video URLs */
-  tiktokClips: [] as string[],
+  /**
+   * Homepage TikTok embeds (official player).
+   * ids are TikTok video IDs — embed via https://www.tiktok.com/player/v1/{id}
+   */
+  tiktokClips: [
+    {
+      id: '7693211770051120398',
+      title: 'Part 1 — making grills for friends',
+      caption:
+        'Part 1 of a series making custom grills for friends. Bench process, not the finished piece — 400k+ views.',
+      viewsLabel: '400k+ views',
+    },
+    {
+      id: '7709900949640301837',
+      title: 'Self-taught grill maker · Westchester NY',
+      caption:
+        'Self-taught maker based in Westchester, NY — first grills and the story behind the work. 40k+ views.',
+      viewsLabel: '40k+ views',
+    },
+  ] as const,
   /** TODO(owner) impression tutorial video URL */
   impressionVideoUrl: null as string | null,
   contactEmail: 'jmcanboy@gmail.com',

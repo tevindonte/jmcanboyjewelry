@@ -122,20 +122,59 @@ export default async function HomePage() {
         </section>
 
         {siteConfig.tiktokClips.length > 0 && (
-          <section className="mx-auto max-w-6xl px-4 py-16">
-            <h2 className="font-display text-3xl font-bold text-silver-bright">From TikTok</h2>
-            <p className="mt-2 text-text-muted">Recent clips. {/* TODO(owner): supply URLs */}</p>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-              {siteConfig.tiktokClips.map((url) => (
-                <li key={url} className="overflow-hidden rounded-lg border border-border">
-                  <blockquote className="p-4 text-sm text-text-muted">
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-silver">
-                      {url}
-                    </a>
-                  </blockquote>
-                </li>
-              ))}
-            </ul>
+          <section
+            className="border-y border-border/60 bg-gradient-to-b from-bg via-bg-soft/40 to-bg py-16"
+            aria-labelledby="tiktok-heading"
+          >
+            <div className="mx-auto max-w-6xl px-4">
+              <h2
+                id="tiktok-heading"
+                className="font-display text-3xl font-bold text-silver-bright"
+              >
+                Watch the work
+              </h2>
+              <p className="mt-2 max-w-xl text-text-muted">
+                Real bench clips from TikTok — process and the maker story, not ads.
+              </p>
+              <ul className="mt-10 grid justify-items-center gap-10 sm:grid-cols-2 sm:justify-items-stretch sm:gap-8">
+                {siteConfig.tiktokClips.map((clip) => (
+                  <li key={clip.id} className="w-full max-w-[325px] sm:max-w-none">
+                    <figure>
+                      <div className="overflow-hidden rounded-lg border border-border bg-bg-elevated">
+                        <div className="relative mx-auto aspect-[9/16] w-full max-w-[325px]">
+                          <iframe
+                            src={`https://www.tiktok.com/player/v1/${clip.id}?music_info=1&description=1`}
+                            title={clip.title}
+                            className="absolute inset-0 h-full w-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            loading="lazy"
+                          />
+                        </div>
+                      </div>
+                      <figcaption className="mt-3 space-y-1">
+                        <p className="text-xs font-medium tracking-wide text-silver uppercase">
+                          {clip.viewsLabel}
+                        </p>
+                        <p className="text-sm leading-relaxed text-text-muted">{clip.caption}</p>
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-8 text-sm text-steel">
+                More on{' '}
+                <a
+                  href={siteConfig.socials.tiktok}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-silver underline underline-offset-2 hover:text-silver-bright"
+                >
+                  TikTok
+                </a>
+                .
+              </p>
+            </div>
           </section>
         )}
 

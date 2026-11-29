@@ -101,7 +101,7 @@ export default async function HomePage() {
                   href="/build"
                   className="rounded-md bg-silver-bright px-6 py-3 text-sm font-semibold text-bg hover:bg-silver"
                 >
-                  Open builder
+                  Build
                 </Link>
               </div>
             </div>
@@ -179,6 +179,7 @@ export default async function HomePage() {
                   className="text-silver underline underline-offset-2 hover:text-silver-bright"
                 >
                   TikTok
+                  <span className="sr-only"> (opens in a new window)</span>
                 </a>
                 .
               </p>

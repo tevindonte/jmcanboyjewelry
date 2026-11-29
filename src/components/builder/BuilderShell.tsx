@@ -99,7 +99,7 @@ export function BuilderShell({
           Local in <span className="text-silver">{siteConfig.location}</span>? You can skip the
           mail kit and get your impression in person. Choose that at checkout.{' '}
           <Link href="/kit" className="text-silver underline-offset-2 hover:underline">
-            See the kit
+            Kit
           </Link>
           .
         </p>

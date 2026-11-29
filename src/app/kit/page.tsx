@@ -95,11 +95,12 @@ export default function KitPage() {
         )}
 
         <p className="mt-10 text-sm text-text-muted">
-          After your deposit is paid, upload mold photos from your{' '}
+          After your deposit is paid, upload mold photos from the order link we email you (not this
+          page). To design a set, go to{' '}
           <Link href="/build" className="text-silver underline">
-            order link
-          </Link>{' '}
-          (emailed after your deposit).
+            Build
+          </Link>
+          .
         </p>
       </main>
       <SiteFooter />

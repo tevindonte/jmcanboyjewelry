@@ -41,6 +41,8 @@ html {
   background: var(--bg);
   color: var(--text);
   scroll-behavior: smooth;
+  /* Sticky header (~3.5rem) — keep focused controls out from under it */
+  scroll-padding-top: 4.5rem;
 }
 
 body {
@@ -119,6 +121,7 @@ h3,
 :focus-visible {
   outline: 2px solid var(--silver-bright);
   outline-offset: 2px;
+  scroll-margin-top: 5rem;
 }
 
 /* Keep custom form focus borders; still show a ring for keyboard users */

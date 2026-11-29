@@ -41,7 +41,7 @@ export function SiteFooter() {
             Build
           </Link>
           <Link href="/kit" className="hover:text-silver">
-            Impression kit
+            Kit
           </Link>
           {showGallery && (
             <Link href="/gallery" className="hover:text-silver">

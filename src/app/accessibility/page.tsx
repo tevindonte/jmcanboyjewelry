@@ -77,7 +77,7 @@ export default function AccessibilityPage() {
         </p>
 
         <p className="mt-10 text-xs text-steel">
-          This statement was last updated November 24, 2026. Related:{' '}
+          This statement was last updated November 29, 2026. Related:{' '}
           <Link href="/privacy" className="text-silver underline">
             Privacy
           </Link>

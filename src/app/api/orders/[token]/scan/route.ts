@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { InputFile } from 'node-appwrite/file';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { createAdminClient, ID } from '@/lib/appwrite/admin';
 import { scanExtension, validateScanUpload } from '@/lib/scans';
 import {
@@ -34,7 +34,7 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`scan:${ip}`, { limit: 10, windowMs: 60_000 });
   if (!rl.ok) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -157,7 +157,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`scan-del:${ip}`, { limit: 20, windowMs: 60_000 });
   if (!rl.ok) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });

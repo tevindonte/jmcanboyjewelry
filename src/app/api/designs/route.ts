@@ -3,16 +3,18 @@ import { saveDesignSchema } from '@/lib/validations';
 import { calculateEstimate } from '@/lib/pricing';
 import { normalizeMetalId, isQuoteOnlyMetal } from '@/lib/pricing.config';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { alertPublicRateLimit } from '@/lib/security-alerts';
 import { createDoc, col } from '@/lib/db';
 import { formatBallparkRange, serializeCustomJson } from '@/lib/custom-request';
 import { formatCutsList } from '@/lib/cuts.config';
 import { calculateBallparkEstimate } from '@/lib/quote';
 
 export async function POST(request: Request) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`designs:${ip}`, { limit: 20, windowMs: 60_000 });
   if (!rl.ok) {
+    void alertPublicRateLimit('designs');
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 

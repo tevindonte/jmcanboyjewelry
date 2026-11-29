@@ -26,6 +26,11 @@ vi.mock('@/lib/email', () => ({
   sendOrderConfirmation: mocks.sendOrderConfirmation,
 }));
 
+vi.mock('@/lib/security-alerts', () => ({
+  alertStripeWebhookAuthFailure: vi.fn(async () => ({ sent: false })),
+  alertStripeWebhookProcessingError: vi.fn(async () => ({ sent: false })),
+}));
+
 vi.mock('@/lib/stripe', () => {
   const stripe = new Stripe('sk_test_unit_placeholder');
   return { getStripe: () => stripe };

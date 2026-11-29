@@ -5,15 +5,22 @@ import { getSettings, resolvePublicTier } from '@/lib/settings';
 import { getStripe } from '@/lib/stripe';
 import { generateAccessToken } from '@/lib/referral';
 import { siteConfig } from '@/lib/site.config';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { normalizeMetalId, isQuoteOnlyMetal, type ArchChoice } from '@/lib/pricing.config';
-import { createDoc, getDoc, updateDoc, col } from '@/lib/db';
+import { createDoc, getDoc, updateDoc, listDocs, col, Query } from '@/lib/db';
 import { parseCustomJson } from '@/lib/custom-request';
+import { alertPublicRateLimit } from '@/lib/security-alerts';
+import {
+  expiredPendingOrders,
+  planDepositOrder,
+  type DepositOrderLike,
+} from '@/lib/deposit-order-guard';
 
 export async function POST(request: Request) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`deposit:${ip}`, { limit: 10, windowMs: 60_000 });
   if (!rl.ok) {
+    void alertPublicRateLimit('deposit');
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
@@ -58,6 +65,35 @@ export async function POST(request: Request) {
   const design = await getDoc(col.designs, parsed.data.designId);
   if (!design) {
     return NextResponse.json({ error: 'Design not found' }, { status: 404 });
+  }
+
+  const checkoutEmail = parsed.data.email.toLowerCase();
+  const designEmail = String(design.email || '').toLowerCase();
+  // Match when the design already has an email. Legacy / email-less designs
+  // may proceed; we backfill the checkout email onto the design.
+  if (designEmail && designEmail !== checkoutEmail) {
+    return NextResponse.json(
+      {
+        error:
+          'Use the same email you saved this design with. Check your save confirmation email.',
+      },
+      { status: 403 },
+    );
+  }
+
+  const { documents: existingOrders } = await listDocs(col.orders, [
+    Query.equal('design_id', design.$id),
+    Query.limit(50),
+  ]);
+  const plan = planDepositOrder(existingOrders as DepositOrderLike[], checkoutEmail);
+  if (plan.action === 'block') {
+    return NextResponse.json(
+      {
+        error:
+          'An order already exists for this design. Open your order link from email, or contact us.',
+      },
+      { status: 409 },
+    );
   }
 
   const metal = normalizeMetalId(design.metal);
@@ -134,20 +170,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const accessToken = generateAccessToken();
-
   try {
-    const order = await createDoc(col.orders, {
-      access_token: accessToken,
-      design_id: design.$id,
-      email: parsed.data.email.toLowerCase(),
+    // Auto-cancel expired abandoned checkouts so they never stick around.
+    for (const expired of expiredPendingOrders(existingOrders as DepositOrderLike[])) {
+      await updateDoc(col.orders, expired.$id, { status: 'cancelled' });
+      await createDoc(col.orderEvents, {
+        order_id: expired.$id,
+        type: 'checkout_expired',
+        note: 'Auto-cancelled pending_deposit past Stripe session TTL',
+      });
+    }
+
+    if (!designEmail) {
+      await updateDoc(col.designs, design.$id, { email: checkoutEmail });
+    }
+
+    const orderFields = {
+      email: checkoutEmail,
       name: parsed.data.name,
       phone: parsed.data.phone ?? '',
       fulfillment: parsed.data.fulfillment,
-      status: 'pending_deposit',
+      status: 'pending_deposit' as const,
       tier,
       metal,
-      price_override_cents: 0,
       media_consent_at:
         tier === 'founding' && parsed.data.mediaConsent
           ? new Date().toISOString()
@@ -155,8 +200,6 @@ export async function POST(request: Request) {
       total_cents: estimate.totalCents,
       deposit_cents: estimate.depositCents,
       balance_cents: estimate.balanceCents ?? 0,
-      stripe_deposit_session_id: '',
-      stripe_balance_session_id: '',
       price_snapshot_json: JSON.stringify(estimate.priceSnapshot),
       terms_version: siteConfig.termsVersion,
       terms_accepted_at: new Date().toISOString(),
@@ -165,18 +208,53 @@ export async function POST(request: Request) {
         parsed.data.fulfillment === 'kit_mail'
           ? JSON.stringify(parsed.data.shippingAddress ?? null)
           : '',
-      tracking_number: '',
-      scan_file_id: '',
-      scan_filename: '',
-      scan_size_bytes: 0,
-      scan_uploaded_at: '',
-      scan_status: '',
-    });
+    };
+
+    let orderId: string;
+    let accessToken: string;
+    let eventNote: string;
+
+    if (plan.action === 'reuse') {
+      orderId = plan.order.$id;
+      accessToken = String(plan.order.access_token || '');
+      if (!accessToken) {
+        accessToken = generateAccessToken();
+        await updateDoc(col.orders, orderId, {
+          ...orderFields,
+          access_token: accessToken,
+          stripe_deposit_session_id: '',
+        });
+      } else {
+        await updateDoc(col.orders, orderId, {
+          ...orderFields,
+          stripe_deposit_session_id: '',
+        });
+      }
+      eventNote = `Deposit checkout retry · tier=${tier}`;
+    } else {
+      accessToken = generateAccessToken();
+      const order = await createDoc(col.orders, {
+        access_token: accessToken,
+        design_id: design.$id,
+        ...orderFields,
+        price_override_cents: 0,
+        stripe_deposit_session_id: '',
+        stripe_balance_session_id: '',
+        tracking_number: '',
+        scan_file_id: '',
+        scan_filename: '',
+        scan_size_bytes: 0,
+        scan_uploaded_at: '',
+        scan_status: '',
+      });
+      orderId = order.$id;
+      eventNote = `Deposit checkout · tier=${tier}`;
+    }
 
     await createDoc(col.orderEvents, {
-      order_id: order.$id,
+      order_id: orderId,
       type: 'checkout_started',
-      note: `Deposit checkout · tier=${tier}`,
+      note: eventNote,
     });
 
     const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
@@ -185,7 +263,7 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       allowed_payment_method_types: ['card', 'cashapp'],
-      customer_email: parsed.data.email.toLowerCase(),
+      customer_email: checkoutEmail,
       line_items: [
         {
           quantity: 1,
@@ -199,16 +277,16 @@ export async function POST(request: Request) {
           },
         },
       ],
-      metadata: { order_id: order.$id, type: 'deposit' },
+      metadata: { order_id: orderId, type: 'deposit' },
       success_url: `${base}/order/${accessToken}?paid=1`,
       cancel_url: `${base}/build?cancelled=1`,
     });
 
-    await updateDoc(col.orders, order.$id, {
+    await updateDoc(col.orders, orderId, {
       stripe_deposit_session_id: session.id,
     });
 
-    return NextResponse.json({ url: session.url, orderId: order.$id });
+    return NextResponse.json({ url: session.url, orderId });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: 'Could not create order' }, { status: 500 });

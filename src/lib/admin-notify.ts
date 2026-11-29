@@ -12,7 +12,11 @@ export type AdminNotifyEvent =
   | 'deposit_paid'
   | 'kit_shipping'
   | 'mold_uploaded'
-  | 'balance_paid';
+  | 'balance_paid'
+  | 'admin_login_failures'
+  | 'public_rate_limit'
+  | 'stripe_webhook_auth'
+  | 'stripe_webhook_processing';
 
 const PRIVATE_URL_RE =
   /\/api\/admin\/photos\/|signed|X-Appwrite-Signature|whsec_|sk_live|sk_test|card\s*number|cvv|cvc/i;

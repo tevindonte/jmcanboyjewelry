@@ -6,6 +6,7 @@ import { formatCents } from '@/lib/pricing';
 import { parseShippingAddressJson, traySizeLabel } from '@/lib/admin-notify';
 import { AdminOrderKitPanel } from '@/components/admin/AdminOrderKitPanel';
 import type { BallparkSnapshot, FinalQuoteSnapshot } from '@/lib/custom-request';
+import { safeHttpUrl } from '@/lib/safe-url';
 
 type Detail = {
   order: {
@@ -230,16 +231,21 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
           <p className="mt-2 whitespace-pre-wrap text-text-muted">
             {data.design.custom.notes || '(no notes)'}
           </p>
-          {data.design.custom.referenceUrl && (
-            <a
-              href={data.design.custom.referenceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-block break-all text-silver underline"
-            >
-              {data.design.custom.referenceUrl}
-            </a>
-          )}
+          {data.design.custom.referenceUrl &&
+            (safeHttpUrl(data.design.custom.referenceUrl) ? (
+              <a
+                href={safeHttpUrl(data.design.custom.referenceUrl)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block break-all text-silver underline"
+              >
+                {data.design.custom.referenceUrl}
+              </a>
+            ) : (
+              <p className="mt-2 break-all text-steel">
+                {data.design.custom.referenceUrl}
+              </p>
+            ))}
           {data.design.custom.contactHandle && (
             <p className="mt-2 text-steel">
               TikTok / phone: {data.design.custom.contactHandle}

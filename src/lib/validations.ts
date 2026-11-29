@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeHttpUrl } from '@/lib/safe-url';
 
 export const toothStyleSchema = z.enum(['none', 'plain', 'window', 'deepcut']);
 export const archSchema = z.enum(['top', 'bottom', 'both']);
@@ -21,7 +22,7 @@ export const saveDesignSchema = z
       .max(500)
       .optional()
       .default('')
-      .refine((v) => !v || /^https?:\/\//i.test(v), {
+      .refine((v) => !v || isSafeHttpUrl(v), {
         message: 'Reference must be a http(s) link',
       }),
     /** Optional TikTok handle or phone for quote follow-up. */

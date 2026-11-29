@@ -1,18 +1,27 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/appwrite/admin';
+import { createAdminClient, createSessionClient } from '@/lib/appwrite/admin';
 import { SESSION_COOKIE } from '@/lib/appwrite/ids';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { recordAdminLoginFailure } from '@/lib/security-alerts';
 
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
 });
 
+const LOGIN_WINDOW_MS = 60_000;
+const LOGIN_IP_LIMIT = 10;
+const LOGIN_EMAIL_LIMIT = 10;
+
 export async function POST(request: Request) {
-  const ip = clientIp(request.headers);
-  const rl = rateLimit(`admin-login:${ip}`, { limit: 10, windowMs: 60_000 });
-  if (!rl.ok) {
+  const ip = getClientIp(request);
+  const rlIp = rateLimit(`admin-login:ip:${ip}`, {
+    limit: LOGIN_IP_LIMIT,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+  if (!rlIp.ok) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
@@ -22,8 +31,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid' }, { status: 400 });
   }
 
+  const email = parsed.data.email.toLowerCase();
+  const rlEmail = rateLimit(`admin-login:email:${email}`, {
+    limit: LOGIN_EMAIL_LIMIT,
+    windowMs: LOGIN_WINDOW_MS,
+  });
+  if (!rlEmail.ok) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
   const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!adminEmail || parsed.data.email.toLowerCase() !== adminEmail) {
+  if (!adminEmail || email !== adminEmail) {
+    void recordAdminLoginFailure({ ip, email });
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -45,11 +64,24 @@ export async function POST(request: Request) {
     return res;
   } catch (e) {
     console.error(e);
+    void recordAdminLoginFailure({ ip, email });
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }
 }
 
 export async function DELETE() {
+  const cookieStore = await cookies();
+  const sessionSecret = cookieStore.get(SESSION_COOKIE)?.value;
+
+  if (sessionSecret) {
+    try {
+      const { account } = createSessionClient(sessionSecret);
+      await account.deleteSession({ sessionId: 'current' });
+    } catch {
+      // Still clear the cookie; do not leak revoke errors to the client.
+    }
+  }
+
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
   return res;

@@ -13,6 +13,8 @@ import {
 import { DesignReadonly } from '@/components/DesignReadonly';
 import { getDoc, col } from '@/lib/db';
 import { parseCustomJson } from '@/lib/custom-request';
+import { toPublicCustom } from '@/lib/public-design';
+import { safeHttpUrl } from '@/lib/safe-url';
 
 export const metadata = { title: 'Design' };
 
@@ -38,18 +40,21 @@ export default async function DesignSharePage({
     metal,
   });
 
-  const custom = parseCustomJson(design.custom_json);
+  const custom = toPublicCustom(parseCustomJson(design.custom_json));
   const quoteOnly = Boolean(custom?.enabled) || isQuoteOnlyMetal(metal);
   const cta = quoteOnly
     ? { href: `/build`, label: 'Build yours & request a quote' }
     : settings.site_mode === 'closed'
       ? { href: `/build`, label: 'Build yours' }
       : {
-          href: `/checkout?design=${design.$id}&email=${encodeURIComponent(String(design.email || ''))}`,
+          href: `/checkout?design=${design.$id}`,
           label: 'Continue to deposit',
         };
 
   const metalLabel = pricing.metals[metal].label;
+  const referenceHref = custom?.referenceUrl
+    ? safeHttpUrl(custom.referenceUrl)
+    : null;
 
   return (
     <>
@@ -89,17 +94,21 @@ export default async function DesignSharePage({
           <div className="mt-4 rounded-md border border-border bg-bg-elevated p-4 text-sm">
             <p className="text-xs tracking-wide text-steel uppercase">Custom notes</p>
             <p className="mt-2 whitespace-pre-wrap text-text-muted">{custom.notes}</p>
-            {custom.referenceUrl && (
-              <a
-                href={custom.referenceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-block break-all text-silver underline"
-              >
-                {custom.referenceUrl}
-                <span className="sr-only"> (opens in a new window)</span>
-              </a>
-            )}
+            {custom.referenceUrl ? (
+              referenceHref ? (
+                <a
+                  href={referenceHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block break-all text-silver underline"
+                >
+                  {custom.referenceUrl}
+                  <span className="sr-only"> (opens in a new window)</span>
+                </a>
+              ) : (
+                <p className="mt-2 break-all text-steel">{custom.referenceUrl}</p>
+              )
+            ) : null}
           </div>
         )}
         <DesignReadonly arch={design.arch as ArchChoice} teeth={teeth} />

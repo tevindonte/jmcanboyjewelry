@@ -6,7 +6,7 @@ import { normalizeMetalId, isQuoteOnlyMetal } from '@/lib/pricing.config';
 import { getSettings, getFoundingSlotsRemaining } from '@/lib/settings';
 import { generateAccessToken } from '@/lib/referral';
 import { siteConfig } from '@/lib/site.config';
-import { clientIp } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/rate-limit';
 import { createDoc, col } from '@/lib/db';
 
 export async function POST(request: Request) {
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     else if (data.markDepositPaid) status = 'deposit_paid';
 
     const accessToken = generateAccessToken();
-    const ip = clientIp(request.headers);
+    const ip = getClientIp(request);
 
     const order = await createDoc(col.orders, {
       access_token: accessToken,

@@ -7,6 +7,13 @@ type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
 
+/**
+ * How many reverse proxies append to X-Forwarded-For in front of the app.
+ * Live: visitor → Cloudflare → Render → app, so two hops.
+ * Example XFF: "client, cfip" → getClientIp returns "client".
+ */
+export const TRUSTED_PROXY_HOPS = 2;
+
 export function rateLimit(
   key: string,
   opts: { limit: number; windowMs: number } = { limit: 10, windowMs: 60_000 },
@@ -27,10 +34,34 @@ export function rateLimit(
   return { ok: true, remaining: opts.limit - existing.count };
 }
 
-export function clientIp(headers: Headers): string {
-  return (
-    headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headers.get('x-real-ip') ||
-    'unknown'
-  );
+/** Test-only: clear in-memory buckets between cases. */
+export function resetRateLimitBuckets(): void {
+  buckets.clear();
+}
+
+/**
+ * Client IP for rate limiting behind a trusted proxy.
+ * Uses the right-most X-Forwarded-For entry added by our proxy
+ * (`TRUSTED_PROXY_HOPS`, default 2 for Cloudflare+Render). Does not trust
+ * the left-most value (client-controllable). Falls back to `unknown` if the
+ * header is missing or too short for the configured hop count.
+ *
+ * Verify on a live request: while signed in as admin, open
+ * GET /api/admin/debug-ip (temporary) and confirm `ip` is your visitor IP.
+ */
+export function getClientIp(
+  request: Request,
+  trustedProxyHops: number = TRUSTED_PROXY_HOPS,
+): string {
+  const hops = Math.max(1, Math.floor(trustedProxyHops));
+  const xff = request.headers.get('x-forwarded-for');
+  if (!xff?.trim()) return 'unknown';
+
+  const parts = xff
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length < hops) return 'unknown';
+
+  return parts[parts.length - hops] ?? 'unknown';
 }

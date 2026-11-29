@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { contactSchema } from '@/lib/validations';
 import { sendContactMessage } from '@/lib/email';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { alertPublicRateLimit } from '@/lib/security-alerts';
 
 export async function POST(request: Request) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`contact:${ip}`, { limit: 5, windowMs: 60_000 });
   if (!rl.ok) {
+    void alertPublicRateLimit('contact');
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 

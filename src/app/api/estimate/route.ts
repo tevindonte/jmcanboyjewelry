@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { calculateBallparkEstimate } from '@/lib/quote';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { teethMapSchema } from '@/lib/validations';
 
 /**
@@ -18,7 +18,7 @@ const estimateBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`estimate:${ip}`, { limit: 60, windowMs: 60_000 });
   if (!rl.ok) {
     return NextResponse.json({ low: null, high: null }, { status: 429 });

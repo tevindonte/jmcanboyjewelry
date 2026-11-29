@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { findOne, getDoc, listDocs, updateDoc, createDoc, col, Query } from '@/lib/db';
 import { normalizeScanStatus } from '@/lib/scans';
-import { clientIp, rateLimit } from '@/lib/rate-limit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 export async function GET(
   _request: Request,
@@ -104,7 +104,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
-  const ip = clientIp(request.headers);
+  const ip = getClientIp(request);
   const rl = rateLimit(`order-patch:${ip}`, { limit: 30, windowMs: 60_000 });
   if (!rl.ok) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });

@@ -1,6 +1,6 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { BuilderShell } from '@/components/builder/BuilderShell';
+import { BuildExperience } from '@/components/builder/BuildExperience';
 import { getFoundingSlotsRemaining, getSettings } from '@/lib/settings';
 
 export const metadata = { title: 'Build' };
@@ -15,7 +15,12 @@ const NOTICES: Record<string, string> = {
 export default async function BuildPage({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{
+    notice?: string;
+    preset?: string;
+    style?: string;
+    metal?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const settings = await getSettings();
@@ -34,11 +39,16 @@ export default async function BuildPage({
             {notice}
           </p>
         )}
-        <BuilderShell
+        <BuildExperience
           siteMode={settings.site_mode}
           foundingRemaining={founding.remaining}
           foundingTotal={founding.total}
           appliedSpot={settings.applied_spot}
+          deepLink={{
+            preset: sp.preset,
+            style: sp.style,
+            metal: sp.metal,
+          }}
         />
       </main>
       <SiteFooter />

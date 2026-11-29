@@ -16,6 +16,7 @@ import {
 } from '@/lib/pricing';
 import type { OrderTier } from '@/lib/pricing.config';
 import { formatBallparkRange } from '@/lib/custom-request';
+import { RadioGroup } from '@/components/a11y/RadioGroup';
 import { CustomRequestPanel } from './CustomRequestPanel';
 
 const METAL_CARDS: { id: MetalId; label: string; hint: string }[] = [
@@ -211,82 +212,74 @@ export function BuilderControls({
         <legend className="mb-2 text-xs font-medium tracking-wide text-text-muted uppercase">
           Arch
         </legend>
-        <div className="flex gap-2" role="radiogroup" aria-label="Arch">
-          {ARCHES.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              role="radio"
-              aria-checked={arch === a.id}
-              onClick={() => setArch(a.id)}
-              className={[
-                'min-h-11 flex-1 rounded-md border px-3 py-2 text-sm transition-colors',
-                arch === a.id
-                  ? 'border-silver bg-silver/10 text-silver-bright'
-                  : 'border-border text-text-muted hover:border-steel',
-              ].join(' ')}
-            >
-              {a.label}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label="Arch"
+          value={arch}
+          onChange={setArch}
+          className="flex gap-2"
+          optionClassName={(selected) =>
+            [
+              'min-h-11 flex-1 rounded-md border px-3 py-2 text-sm transition-colors',
+              selected
+                ? 'border-silver bg-silver/10 text-silver-bright'
+                : 'border-border text-text-muted hover:border-steel',
+            ].join(' ')
+          }
+          options={ARCHES.map((a) => ({ value: a.id, label: a.label }))}
+        />
       </fieldset>
 
       <fieldset>
         <legend className="mb-2 text-xs font-medium tracking-wide text-text-muted uppercase">
           Metal
         </legend>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Metal">
-          {METAL_CARDS.map((m) => {
-            const active = metal === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setMetal(m.id)}
-                className={[
-                  'flex min-h-11 flex-col items-start gap-0.5 rounded-md border px-2.5 py-2.5 text-left transition-colors',
-                  active
-                    ? 'border-silver bg-silver/10 text-silver-bright'
-                    : 'border-border text-silver hover:border-silver/60 hover:bg-bg-elevated',
-                ].join(' ')}
-              >
+        <RadioGroup
+          label="Metal"
+          value={metal}
+          onChange={setMetal}
+          className="grid grid-cols-2 gap-2"
+          optionClassName={(selected) =>
+            [
+              'flex min-h-11 flex-col items-start gap-0.5 rounded-md border px-2.5 py-2.5 text-left transition-colors',
+              selected
+                ? 'border-silver bg-silver/10 text-silver-bright'
+                : 'border-border text-silver hover:border-silver/60 hover:bg-bg-elevated',
+            ].join(' ')
+          }
+          options={METAL_CARDS.map((m) => ({
+            value: m.id,
+            label: m.label,
+            children: (
+              <>
                 <span className="text-sm font-medium">{m.label}</span>
                 <span className="text-[10px] leading-snug text-steel">{m.hint}</span>
-              </button>
-            );
-          })}
-        </div>
+              </>
+            ),
+          }))}
+        />
         <p className="mt-2 text-xs text-steel">
           Removable jewelry only — not dental gold, not permanent. Gold and platinum by quote.
           Plating and stones (diamond, CZ, moissanite, etc.) upon request.
         </p>
         {metal === 'gold' && (
-          <div
+          <RadioGroup
+            label="Gold karat"
+            value={String(goldKarat) as '10' | '14'}
+            onChange={(k) => setGoldKarat(Number(k) as 10 | 14)}
             className="mt-3 flex gap-2"
-            role="radiogroup"
-            aria-label="Gold karat"
-          >
-            {([10, 14] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={goldKarat === k}
-                onClick={() => setGoldKarat(k)}
-                className={[
-                  'min-h-11 flex-1 rounded-md border px-3 py-2 text-sm transition-colors',
-                  goldKarat === k
-                    ? 'border-silver bg-silver/10 text-silver-bright'
-                    : 'border-border text-text-muted hover:border-steel',
-                ].join(' ')}
-              >
-                {k}k
-              </button>
-            ))}
-          </div>
+            optionClassName={(selected) =>
+              [
+                'min-h-11 flex-1 rounded-md border px-3 py-2 text-sm transition-colors',
+                selected
+                  ? 'border-silver bg-silver/10 text-silver-bright'
+                  : 'border-border text-text-muted hover:border-steel',
+              ].join(' ')
+            }
+            options={[
+              { value: '10' as const, label: '10k' },
+              { value: '14' as const, label: '14k' },
+            ]}
+          />
         )}
       </fieldset>
 
@@ -306,41 +299,50 @@ export function BuilderControls({
             </button>
           )}
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {STYLE_CARDS.map((s) => {
+        <RadioGroup
+          label={activeId ? `Style for tooth ${activeId}` : 'Style'}
+          value={
+            activeId && activeStyle && activeStyle !== 'none'
+              ? activeStyle
+              : pendingStyle && pendingStyle !== 'none'
+                ? pendingStyle
+                : null
+          }
+          onChange={(style) => chooseStyle(style)}
+          className="grid grid-cols-3 gap-2"
+          optionClassName={(selected) =>
+            [
+              'flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-center transition-colors',
+              selected
+                ? 'border-silver bg-silver/10 text-silver-bright'
+                : 'border-border text-silver hover:border-silver/60 hover:bg-bg-elevated',
+            ].join(' ')
+          }
+          options={STYLE_CARDS.map((s) => {
             const unit = unitPriceForMetalUsd(s.id, appliedSpot, metal);
-            const active =
-              (activeId && activeStyle === s.id) ||
-              (!activeId && pendingStyle === s.id);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => chooseStyle(s.id)}
-                className={[
-                  'flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-center transition-colors',
-                  active
-                    ? 'border-silver bg-silver/10 text-silver-bright'
-                    : 'border-border text-silver hover:border-silver/60 hover:bg-bg-elevated',
-                ].join(' ')}
-              >
-                <StyleIcon style={s.id} />
-                <span className="text-sm font-medium">{s.label}</span>
-                <span className="text-[10px] text-steel">{s.hint}</span>
-                <span className="text-xs text-silver-bright">
-                  {quoteOnly ? (
-                    'Quote'
-                  ) : (
-                    <>
-                      {formatUsd(unit)}
-                      <span className="text-steel"> / tooth</span>
-                    </>
-                  )}
-                </span>
-              </button>
-            );
+            return {
+              value: s.id,
+              label: s.label,
+              children: (
+                <>
+                  <StyleIcon style={s.id} />
+                  <span className="text-sm font-medium">{s.label}</span>
+                  <span className="text-[10px] text-steel">{s.hint}</span>
+                  <span className="text-xs text-silver-bright">
+                    {quoteOnly ? (
+                      'Quote'
+                    ) : (
+                      <>
+                        {formatUsd(unit)}
+                        <span className="text-steel"> / tooth</span>
+                      </>
+                    )}
+                  </span>
+                </>
+              ),
+            };
           })}
-        </div>
+        />
         {!activeId && !pendingStyle && (
           <p className="mt-2 text-xs text-steel">
             Select a tooth, or tap a style then tap a tooth.

@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { siteConfig } from '@/lib/site.config';
+import { galleryHasImages } from '@/lib/gallery.config';
 
 export function SiteHeader() {
+  const showGallery = galleryHasImages();
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur-md">
       <a href="#main" className="skip-link">
@@ -21,6 +24,11 @@ export function SiteHeader() {
           <Link href="/kit" className="hover:text-silver-bright transition-colors">
             Kit
           </Link>
+          {showGallery && (
+            <Link href="/gallery" className="hover:text-silver-bright transition-colors">
+              Gallery
+            </Link>
+          )}
           <Link href="/care" className="hover:text-silver-bright transition-colors">
             Care
           </Link>

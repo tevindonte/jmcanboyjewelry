@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { siteConfig } from '@/lib/site.config';
+import { galleryHasImages } from '@/lib/gallery.config';
 
 export function SiteFooter() {
+  const showGallery = galleryHasImages();
   const socials = [
     { label: 'TikTok', href: siteConfig.socials.tiktok },
     { label: 'Instagram', href: siteConfig.socials.instagram },
@@ -41,6 +43,11 @@ export function SiteFooter() {
           <Link href="/kit" className="hover:text-silver">
             Impression kit
           </Link>
+          {showGallery && (
+            <Link href="/gallery" className="hover:text-silver">
+              Gallery
+            </Link>
+          )}
           <Link href="/care" className="hover:text-silver">
             Care
           </Link>
@@ -49,6 +56,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/terms" className="hover:text-silver">
             Terms
+          </Link>
+          <Link href="/terms#refunds" className="hover:text-silver">
+            Refunds
           </Link>
           <Link href="/privacy" className="hover:text-silver">
             Privacy

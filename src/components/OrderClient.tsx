@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCents } from '@/lib/pricing';
 import { siteConfig } from '@/lib/site.config';
 import { formatScanLimit } from '@/lib/scans';
+import { RadioGroup } from '@/components/a11y/RadioGroup';
 
 type ScanInfo = {
   file_id: string;
@@ -365,44 +366,45 @@ export function OrderClient({ token }: { token: string }) {
           <p className="mt-1 text-sm text-text-muted">
             Choose how we get your fit: kit photos or a dentist 3D scan.
           </p>
-          <div
+          <RadioGroup
+            label="How we get your mold"
+            value={path}
+            onChange={(next) => choosePath(next)}
             className="mt-4 grid gap-2 sm:grid-cols-2"
-            role="radiogroup"
-            aria-label="How we get your mold"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={path === 'kit'}
-              onClick={() => choosePath('kit')}
-              className={`rounded-md border px-3 py-3 text-left text-sm ${
-                path === 'kit'
+            optionClassName={(selected) =>
+              `rounded-md border px-3 py-3 text-left text-sm ${
+                selected
                   ? 'border-silver bg-bg-elevated text-silver-bright'
                   : 'border-border text-text-muted'
-              }`}
-            >
-              <span className="font-medium">Send me a mold kit</span>
-              <span className="mt-1 block text-xs text-steel">
-                We mail a kit; upload photos when it arrives.
-              </span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={path === 'scan'}
-              onClick={() => choosePath('scan')}
-              className={`rounded-md border px-3 py-3 text-left text-sm ${
-                path === 'scan'
-                  ? 'border-silver bg-bg-elevated text-silver-bright'
-                  : 'border-border text-text-muted'
-              }`}
-            >
-              <span className="font-medium">I have a dentist 3D scan</span>
-              <span className="mt-1 block text-xs text-steel">
-                Upload .stl, .obj, or .ply (max {formatScanLimit()}).
-              </span>
-            </button>
-          </div>
+              }`
+            }
+            options={[
+              {
+                value: 'kit' as const,
+                label: 'Send me a mold kit',
+                children: (
+                  <>
+                    <span className="font-medium">Send me a mold kit</span>
+                    <span className="mt-1 block text-xs text-steel">
+                      We mail a kit; upload photos when it arrives.
+                    </span>
+                  </>
+                ),
+              },
+              {
+                value: 'scan' as const,
+                label: 'I have a dentist 3D scan',
+                children: (
+                  <>
+                    <span className="font-medium">I have a dentist 3D scan</span>
+                    <span className="mt-1 block text-xs text-steel">
+                      Upload .stl, .obj, or .ply (max {formatScanLimit()}).
+                    </span>
+                  </>
+                ),
+              },
+            ]}
+          />
 
           {path === 'kit' && canUploadPhotos && (
             <div className="mt-4 border-t border-border pt-4">

@@ -45,9 +45,13 @@ export default function TermsPage() {
           separately.
         </p>
 
-        <h2 className="mt-10 font-display text-xl text-silver-bright">
+        <h2
+          id="refunds"
+          className="mt-10 scroll-mt-20 font-display text-xl text-silver-bright"
+        >
           Refunds &amp; cancellations
         </h2>
+
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           Every piece is custom made to your impression, so finished pieces are final sale and
           can&apos;t be returned for a refund. If it doesn&apos;t fit because of our work, we&apos;ll

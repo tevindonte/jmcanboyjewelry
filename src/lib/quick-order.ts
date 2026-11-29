@@ -501,7 +501,8 @@ export function quickSetAriaLabel(
     parts.push(metal === 'plating' ? 'upon request' : 'quote');
   } else if (estimate?.priced && estimate.totalCents != null) {
     parts.push(formatCents(estimate.totalCents));
-  } else if (style && style !== 'stones' && metal === 'silver') {
+  } else if (style && metal === 'silver') {
+    // style is narrowed past 'stones' above; only priced tooth styles remain
     const unit = pricing.perTooth[style];
     if (unit != null) {
       const raw = unit * set.toothCount;

@@ -16,10 +16,13 @@ import {
   type QuoteMetalId,
 } from '@/lib/quote.config';
 import {
+  cutsSummary,
   formatBallparkRange,
   type BallparkSnapshot,
   type FinalQuoteSnapshot,
 } from '@/lib/custom-request';
+import type { CutTextureId } from '@/lib/cuts.config';
+import { CUTS_GROUP_LABEL } from '@/lib/cuts.config';
 
 const METALS: { id: QuoteMetalId; label: string }[] = [
   { id: 'silver', label: 'Silver' },
@@ -52,6 +55,7 @@ export type DesignQuotePrefill = {
   finalQuote?: FinalQuoteSnapshot | null;
   customNotes?: string;
   contactHandle?: string;
+  cuts?: CutTextureId[];
 };
 
 function initialMetal(prefill: DesignQuotePrefill): QuoteMetalId {
@@ -102,12 +106,15 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
     prefill.finalQuote ? String(prefill.finalQuote.priceUsd) : '',
   );
   const [quoteNotes, setQuoteNotes] = useState(prefill.finalQuote?.notes ?? '');
+  const [textureLabor, setTextureLabor] = useState('');
   const [savedFinal, setSavedFinal] = useState(prefill.finalQuote ?? null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const needsSpot = metal === 'gold10k' || metal === 'gold14k';
   const spotStale = isGoldSpotStale();
+  const selectedCuts = prefill.cuts ?? [];
+  const cutsLabel = cutsSummary(selectedCuts);
 
   const computed = useMemo(() => {
     try {
@@ -131,10 +138,15 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
   }, [metal, volume, teeth, spot, margin, foundryCasting, needsSpot]);
 
   const { result, error } = computed;
+  const laborUsd =
+    textureLabor.trim() && Number.isFinite(Number(textureLabor))
+      ? Math.max(0, Number(textureLabor))
+      : 0;
+  const formulaWithLabor = (result?.formulaPrice ?? 0) + laborUsd;
   const effectiveSell =
     sellPrice.trim() && Number.isFinite(Number(sellPrice))
       ? Number(sellPrice)
-      : result?.formulaPrice ?? 0;
+      : formulaWithLabor;
 
   const ballpark = prefill.ballpark ?? null;
 
@@ -146,14 +158,23 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
       const priceUsd =
         sellPrice.trim() && Number.isFinite(Number(sellPrice))
           ? Number(sellPrice)
-          : result.formulaPrice;
+          : result.formulaPrice + laborUsd;
+      const notesWithCuts = [
+        quoteNotes.trim(),
+        cutsLabel ? `${CUTS_GROUP_LABEL}: ${cutsLabel}` : '',
+        laborUsd > 0
+          ? `Custom design / texture labor: $${laborUsd.toFixed(2)} (estimate until tested)`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
       const res = await fetch(`/api/admin/designs/${prefill.designId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           finalQuote: {
             priceUsd,
-            notes: quoteNotes,
+            notes: notesWithCuts,
             inputs: {
               metal,
               volumeCm3: Number(volume),
@@ -163,8 +184,10 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
               foundryCastingUsd: foundryCasting.trim()
                 ? Number(foundryCasting)
                 : null,
-              formulaPrice: result.formulaPrice,
-              styleSummary,
+              formulaPrice: result.formulaPrice + laborUsd,
+              styleSummary: cutsLabel
+                ? `${styleSummary} · cuts: ${cutsLabel}`
+                : styleSummary,
             },
           },
         }),
@@ -186,7 +209,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
     const priceUsd =
       sellPrice.trim() && Number.isFinite(Number(sellPrice))
         ? Number(sellPrice)
-        : result.formulaPrice;
+        : result.formulaPrice + laborUsd;
     const text = buildQuoteEmailText({
       priceUsd,
       metal,
@@ -207,7 +230,13 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
         <h2 className="font-display text-lg text-silver-bright">Quote calculator</h2>
         <p className="mt-1 text-xs text-steel">
           Prefill from design · {prefill.email} · arch {prefill.arch} · {styleSummary}
+          {cutsLabel ? ` · ${cutsLabel}` : ''}
         </p>
+        {selectedCuts.length > 0 && (
+          <p className="mt-2 text-sm text-silver-bright">
+            {CUTS_GROUP_LABEL}: {cutsLabel}
+          </p>
+        )}
         {spotStale && (
           <p
             role="alert"
@@ -303,11 +332,24 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
           />
         </label>
         <label className="block text-sm text-text-muted sm:col-span-2">
+          Custom design / texture labor ($)
+          <input
+            value={textureLabor}
+            onChange={(e) => setTextureLabor(e.target.value)}
+            placeholder="0"
+            inputMode="decimal"
+            className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
+          />
+          <span className="mt-1 block text-xs text-steel">
+            Optional add-on for cuts &amp; textures — estimate until tested.
+          </span>
+        </label>
+        <label className="block text-sm text-text-muted sm:col-span-2">
           Quote / sell price ($)
           <input
             value={sellPrice}
             onChange={(e) => setSellPrice(e.target.value)}
-            placeholder={result ? String(result.formulaPrice) : ''}
+            placeholder={result ? String(formulaWithLabor) : ''}
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />
         </label>
@@ -337,6 +379,20 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
                 {money(result.formulaPrice)}
               </dd>
             </div>
+            {laborUsd > 0 && (
+              <div>
+                <dt className="text-text-muted">+ Texture labor</dt>
+                <dd className="text-silver-bright">{money(laborUsd)}</dd>
+              </div>
+            )}
+            {laborUsd > 0 && (
+              <div>
+                <dt className="text-text-muted">Total with labor</dt>
+                <dd className="font-display text-xl text-silver-bright">
+                  {money(formulaWithLabor)}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-text-muted">Per tooth</dt>
               <dd>

@@ -1,3 +1,8 @@
+import {
+  formatCutsList,
+  parseCutTextureIds,
+  type CutTextureId,
+} from './cuts.config';
 import type { BallparkMetalId, QuoteMetalId } from './quote.config';
 
 export type BallparkSnapshot = {
@@ -46,6 +51,8 @@ export type CustomRequestPayload = {
   stones?: boolean;
   /** Quick-order “Something else” path. */
   somethingElse?: boolean;
+  /** Optional cuts & textures (upon request — quote only). */
+  cuts?: CutTextureId[];
 };
 
 function parseBallpark(raw: unknown): BallparkSnapshot | undefined {
@@ -139,6 +146,7 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
     const finish = parseFinish(parsed.finish);
     const stones = parsed.stones === true ? true : undefined;
     const somethingElse = parsed.somethingElse === true ? true : undefined;
+    const cuts = parseCutTextureIds(parsed.cuts);
     if (
       !enabled &&
       !notes &&
@@ -149,7 +157,8 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       !goldColor &&
       !finish &&
       !stones &&
-      !somethingElse
+      !somethingElse &&
+      cuts.length === 0
     ) {
       return null;
     }
@@ -164,6 +173,7 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       ...(finish ? { finish } : {}),
       ...(stones ? { stones } : {}),
       ...(somethingElse ? { somethingElse } : {}),
+      ...(cuts.length ? { cuts } : {}),
     };
   } catch {
     return null;
@@ -183,7 +193,13 @@ export function serializeCustomJson(payload: CustomRequestPayload): string {
     ...(payload.finish ? { finish: payload.finish } : {}),
     ...(payload.stones ? { stones: true } : {}),
     ...(payload.somethingElse ? { somethingElse: true } : {}),
+    ...(payload.cuts?.length ? { cuts: payload.cuts } : {}),
   });
+}
+
+export function cutsSummary(cuts: CutTextureId[] | undefined): string {
+  if (!cuts?.length) return '';
+  return formatCutsList(cuts);
 }
 
 export function formatBallparkRange(low: number, high: number): string {

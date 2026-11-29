@@ -69,6 +69,7 @@ export default async function CheckoutPage({
     custom?.enabled ||
     custom?.somethingElse ||
     custom?.stones ||
+    (custom?.cuts && custom.cuts.length > 0) ||
     (custom?.finish && custom.finish !== 'polished') ||
     isQuoteOnlyMetal(metal) ||
     estimate.quoteOnly

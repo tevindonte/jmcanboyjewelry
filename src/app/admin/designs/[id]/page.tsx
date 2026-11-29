@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth';
 import { getDoc, col } from '@/lib/db';
 import { normalizeMetalId } from '@/lib/pricing.config';
 import {
+  cutsSummary,
   finishLabel,
   goldColorLabel,
   parseCustomJson,
@@ -62,13 +63,17 @@ export default async function AdminDesignPage({
           {(custom?.goldColor ||
             custom?.finish ||
             custom?.stones ||
-            custom?.somethingElse) && (
+            custom?.somethingElse ||
+            (custom?.cuts && custom.cuts.length > 0)) && (
             <ul className="mt-2 space-y-1 text-sm text-text-muted">
               {custom.goldColor && (
                 <li>Gold color: {goldColorLabel(custom.goldColor)}</li>
               )}
               {custom.finish && <li>Finish: {finishLabel(custom.finish)}</li>}
               {custom.stones && <li>Stones: upon request</li>}
+              {custom.cuts && custom.cuts.length > 0 && (
+                <li>Cuts &amp; textures: {cutsSummary(custom.cuts)}</li>
+              )}
               {custom.somethingElse && <li>Something else request</li>}
             </ul>
           )}
@@ -105,6 +110,7 @@ export default async function AdminDesignPage({
             finalQuote: custom?.finalQuote ?? null,
             customNotes: custom?.notes,
             contactHandle: custom?.contactHandle,
+            cuts: custom?.cuts ?? [],
           }}
         />
       </main>

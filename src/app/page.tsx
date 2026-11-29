@@ -29,6 +29,10 @@ const FAQ = [
     a: 'Sterling silver is ready to order online. Gold and platinum are quoted per order (price depends on metal weight — we email a quote after you save a design; metal cost is paid upfront). Gold plating and stones (diamond, CZ, moissanite, etc.) are upon request only — ask and we follow up; no online price for those.',
   },
   {
+    q: 'Do you do diamond cuts, trillion cuts, starburst, or star dust?',
+    a: "Yes, on request. These are quoted case by case, and fine detail can soften a little when a piece is cast and polished. Message us or save your design on the build page and we'll follow up.",
+  },
+  {
     q: 'How does ordering work?',
     a: `Build your set online, pay the silver deposit at checkout, then send your mold. We mail an impression kit (or you skip the kit with a dentist 3D scan, or come in locally in ${siteConfig.location}). We cast and finish from that mold. The remaining grill balance is due before your piece ships.`,
   },

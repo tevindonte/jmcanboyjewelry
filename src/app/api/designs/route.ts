@@ -6,6 +6,7 @@ import { getSettings, resolvePublicTier } from '@/lib/settings';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
 import { createDoc, col } from '@/lib/db';
 import { formatBallparkRange, serializeCustomJson } from '@/lib/custom-request';
+import { formatCutsList } from '@/lib/cuts.config';
 import { calculateBallparkEstimate } from '@/lib/quote';
 
 export async function POST(request: Request) {
@@ -61,10 +62,12 @@ export async function POST(request: Request) {
       : null;
   const stones = Boolean(parsed.data.stones);
   const somethingElse = Boolean(parsed.data.somethingElse) || customRequest;
+  const cuts = Array.isArray(parsed.data.cuts) ? parsed.data.cuts : [];
   const finish = parsed.data.finish;
   const goldColor = parsed.data.goldColor;
   const finishBlocksDeposit =
     metal === 'silver' && finish != null && finish !== 'polished';
+  const hasCuts = cuts.length > 0;
 
   const custom_json = serializeCustomJson({
     enabled: customRequest || somethingElse,
@@ -85,12 +88,14 @@ export async function POST(request: Request) {
     ...(metal === 'silver' && finish ? { finish } : {}),
     ...(stones ? { stones: true } : {}),
     ...(somethingElse ? { somethingElse: true } : {}),
+    ...(hasCuts ? { cuts } : {}),
   });
 
   const quoteOnly =
     customRequest ||
     somethingElse ||
     stones ||
+    hasCuts ||
     finishBlocksDeposit ||
     isQuoteOnlyMetal(metal) ||
     estimate.quoteOnly;
@@ -133,6 +138,7 @@ export async function POST(request: Request) {
             finish ? `Finish: ${finish}` : '',
             stones ? 'Stones: yes (upon request)' : '',
             somethingElse ? 'Something else: yes' : '',
+            hasCuts ? `Cuts & textures: ${formatCutsList(cuts)}` : '',
             ballpark
               ? `Ballpark shown: ${formatBallparkRange(ballpark.low, ballpark.high)} (${ballpark.metal}, config ${ballpark.configVersion})`
               : 'Ballpark shown: (none)',

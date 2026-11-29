@@ -36,6 +36,12 @@ export const saveDesignSchema = z
     stones: z.boolean().optional().default(false),
     /** Quick-order “Something else” path. */
     somethingElse: z.boolean().optional().default(false),
+    /** Optional cuts & textures (upon request). */
+    cuts: z
+      .array(z.enum(['diamond', 'trillion', 'starburst', 'stardust']))
+      .max(4)
+      .optional()
+      .default([]),
     honeypot: z.string().max(0).optional().or(z.literal('')),
   })
   .superRefine((data, ctx) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
+import { CutsTexturesChips } from '@/components/builder/CutsTexturesChips';
 import { SaveDesignPanel } from '@/components/builder/SaveDesignPanel';
 import { useBuilderStore } from '@/store/builder-store';
 import {
@@ -10,6 +11,11 @@ import {
   goldColorLabel,
   type GoldColor,
 } from '@/lib/custom-request';
+import {
+  CUTS_QUOTE_NOTE,
+  formatCutsList,
+  type CutTextureId,
+} from '@/lib/cuts.config';
 import { formatCents } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
@@ -94,6 +100,7 @@ function syncStore(opts: {
   goldColor: GoldColor;
   finish: QuickFinishId;
   stones: boolean;
+  cuts: CutTextureId[];
   somethingElse: boolean;
   notes?: string;
 }) {
@@ -102,6 +109,7 @@ function syncStore(opts: {
     store.loadDesign('both', emptyTeethMap(), opts.metal, opts.goldKarat);
     store.setCustomRequest(true);
     store.setStones(false);
+    store.setCuts([]);
     store.setSilverFinish('polished');
     store.setGoldColor(opts.goldColor);
     if (opts.notes != null) store.setCustomNotes(opts.notes);
@@ -121,6 +129,7 @@ function syncStore(opts: {
   store.setCustomRequest(false);
   store.setCustomNotes('');
   store.setStones(opts.stones || opts.style === 'stones');
+  store.setCuts(opts.cuts);
   store.setSilverFinish(opts.metal === 'silver' ? opts.finish : 'polished');
   store.setGoldColor(opts.goldColor);
 }
@@ -207,12 +216,14 @@ export function QuickOrderFlow({
   const [goldKarat, setGoldKarat] = useState<QuickGoldKarat>(parsed.goldKarat);
   const [goldColor, setGoldColor] = useState<GoldColor>('yellow');
   const [finish, setFinish] = useState<QuickFinishId>('polished');
+  const [cuts, setCuts] = useState<CutTextureId[]>([]);
   const [otherNotes, setOtherNotes] = useState('');
   const [ballpark, setBallpark] = useState<{ low: number; high: number } | null>(
     null,
   );
 
   const stones = style === 'stones';
+  const hasCuts = cuts.length > 0;
   const hasArchSelection = topCount + bottomCount > 0;
   const setLabel = labelForCounts(topCount, bottomCount);
   const needsFinishStep = Boolean(
@@ -238,6 +249,7 @@ export function QuickOrderFlow({
         goldColor,
         finish,
         stones: false,
+        cuts: [],
         somethingElse: true,
         notes: otherNotes,
       });
@@ -254,6 +266,7 @@ export function QuickOrderFlow({
       goldColor,
       finish,
       stones,
+      cuts,
       somethingElse: false,
     });
   }, [
@@ -267,6 +280,7 @@ export function QuickOrderFlow({
     goldColor,
     finish,
     stones,
+    cuts,
     somethingElse,
     otherNotes,
   ]);
@@ -298,6 +312,7 @@ export function QuickOrderFlow({
     style &&
     metal === 'silver' &&
     !stones &&
+    !hasCuts &&
     finish === 'polished' &&
     !somethingElse
       ? quickOrderKitDepositSummary({
@@ -378,6 +393,7 @@ export function QuickOrderFlow({
         goldColor,
         finish,
         stones: false,
+        cuts: [],
         somethingElse: true,
         notes: otherNotes,
       });
@@ -392,6 +408,7 @@ export function QuickOrderFlow({
         goldColor,
         finish,
         stones,
+        cuts,
         somethingElse: false,
       });
     }
@@ -431,6 +448,7 @@ export function QuickOrderFlow({
       setGoldKarat(s.goldKarat);
       setGoldColor(s.goldColor);
       setFinish(s.silverFinish);
+      setCuts(s.cuts);
       const hasSel = Boolean(
         counts
           ? counts.top + counts.bottom > 0
@@ -451,12 +469,14 @@ export function QuickOrderFlow({
   const quoteOnly =
     somethingElse ||
     stones ||
+    hasCuts ||
     (metal
       ? quickOrderCheckoutPath({
           metal,
           style,
           finish: metal === 'silver' ? finish : 'polished',
           somethingElse,
+          cuts,
         }) === 'quote'
       : false);
 
@@ -469,7 +489,8 @@ export function QuickOrderFlow({
       return 'Quoted per order';
     }
     if (estimate?.priced && estimate.totalCents != null) {
-      return formatCents(estimate.totalCents);
+      const base = formatCents(estimate.totalCents);
+      return hasCuts ? `${base} · ${CUTS_QUOTE_NOTE}` : base;
     }
     return '';
   }
@@ -656,7 +677,6 @@ export function QuickOrderFlow({
             value={style}
             onChange={(id) => {
               setStyle(id);
-              setStep(3);
             }}
             className="mt-4 grid gap-3"
             optionClassName={(selected) =>
@@ -686,6 +706,20 @@ export function QuickOrderFlow({
               ),
             }))}
           />
+          <CutsTexturesChips
+            value={cuts}
+            onChange={setCuts}
+            idPrefix="quick-cuts"
+          />
+          {style && (
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="mt-4 min-h-12 w-full rounded-md bg-silver-bright px-4 py-3 text-sm font-semibold text-bg hover:bg-silver"
+            >
+              Continue to metal
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setStep(1)}
@@ -726,6 +760,7 @@ export function QuickOrderFlow({
                   goldColor,
                   finish,
                   stones,
+                  cuts,
                   somethingElse: false,
                 });
                 // Stay on step 3 until karat/color confirmed via Continue
@@ -743,6 +778,7 @@ export function QuickOrderFlow({
                 goldColor,
                 finish,
                 stones,
+                cuts,
                 somethingElse: false,
               });
               goAfterMetal(nextMetal);
@@ -1004,6 +1040,12 @@ export function QuickOrderFlow({
                 <span className="text-steel">Style:</span> {styleLabel}
                 {stones ? ' (upon request)' : ''}
               </p>
+              {hasCuts && (
+                <p>
+                  <span className="text-steel">Cuts &amp; textures:</span>{' '}
+                  {formatCutsList(cuts)}
+                </p>
+              )}
               <p>
                 <span className="text-steel">Metal:</span> {metalLabel}
               </p>

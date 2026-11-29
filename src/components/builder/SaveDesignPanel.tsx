@@ -23,6 +23,7 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
   const goldColor = useBuilderStore((s) => s.goldColor);
   const silverFinish = useBuilderStore((s) => s.silverFinish);
   const stones = useBuilderStore((s) => s.stones);
+  const cuts = useBuilderStore((s) => s.cuts);
   const teeth = useBuilderStore((s) => s.teeth);
   const customRequest = useBuilderStore((s) => s.customRequest);
   const customNotes = useBuilderStore((s) => s.customNotes);
@@ -40,9 +41,11 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
   const emailRef = useRef<HTMLInputElement>(null);
 
   const finishBlocksDeposit = metal === 'silver' && silverFinish !== 'polished';
+  const hasCuts = cuts.length > 0;
   const quoteOnly =
     customRequest ||
     stones ||
+    hasCuts ||
     finishBlocksDeposit ||
     isQuoteOnlyMetal(metal);
   const accepting = siteMode === 'preorder' || siteMode === 'waitlist';
@@ -66,6 +69,7 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
         goldColor: metal === 'gold' ? goldColor : undefined,
         finish: metal === 'silver' ? silverFinish : undefined,
         stones,
+        cuts,
         somethingElse: customRequest,
         customRequest,
         customNotes,

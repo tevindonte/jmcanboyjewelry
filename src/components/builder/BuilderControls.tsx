@@ -16,7 +16,9 @@ import {
 } from '@/lib/pricing';
 import type { OrderTier } from '@/lib/pricing.config';
 import { formatBallparkRange } from '@/lib/custom-request';
+import { CUTS_QUOTE_NOTE } from '@/lib/cuts.config';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
+import { CutsTexturesChips } from './CutsTexturesChips';
 import { CustomRequestPanel } from './CustomRequestPanel';
 
 const METAL_CARDS: { id: MetalId; label: string; hint: string }[] = [
@@ -107,9 +109,11 @@ export function BuilderControls({
   const selected = useBuilderStore((s) => s.selected);
   const pendingStyle = useBuilderStore((s) => s.pendingStyle);
   const customRequest = useBuilderStore((s) => s.customRequest);
+  const cuts = useBuilderStore((s) => s.cuts);
   const setArch = useBuilderStore((s) => s.setArch);
   const setMetal = useBuilderStore((s) => s.setMetal);
   const setGoldKarat = useBuilderStore((s) => s.setGoldKarat);
+  const setCuts = useBuilderStore((s) => s.setCuts);
   const chooseStyle = useBuilderStore((s) => s.chooseStyle);
   const removeTooth = useBuilderStore((s) => s.removeTooth);
   const clearStyles = useBuilderStore((s) => s.clearStyles);
@@ -132,9 +136,17 @@ export function BuilderControls({
   const activeStyle = activeId ? (teeth[activeId] ?? 'none') : null;
   const pricedCount = estimate.selectedToothCount;
   const empty = pricedCount === 0;
-  const quoteOnly = customRequest || isQuoteOnlyMetal(metal);
+  const hasCuts = cuts.length > 0;
+  const quoteOnly =
+    customRequest || hasCuts || isQuoteOnlyMetal(metal);
+  /** Silver base still shows when only cuts force the quote path. */
+  const showSilverBaseWithCuts =
+    hasCuts && metal === 'silver' && !customRequest && !empty && estimate.priced;
   const ballparkEligible =
-    !customRequest && (metal === 'gold' || metal === 'platinum') && pricedCount > 0;
+    !customRequest &&
+    !hasCuts &&
+    (metal === 'gold' || metal === 'platinum') &&
+    pricedCount > 0;
 
   useEffect(() => {
     if (!ballparkEligible) {
@@ -348,6 +360,11 @@ export function BuilderControls({
             Select a tooth, or tap a style then tap a tooth.
           </p>
         )}
+        <CutsTexturesChips
+          value={cuts}
+          onChange={setCuts}
+          idPrefix="builder-cuts"
+        />
       </section>
 
       <CustomRequestPanel />
@@ -408,7 +425,7 @@ export function BuilderControls({
         aria-live="polite"
         aria-atomic="true"
       >
-        {!quoteOnly && (
+        {(!quoteOnly || showSilverBaseWithCuts) && (
           <div className="mb-3 flex flex-wrap gap-3 text-xs text-steel">
             <span>
               Plain {formatUsd(unitPriceForMetalUsd('plain', appliedSpot, metal))}
@@ -426,7 +443,17 @@ export function BuilderControls({
           Estimate
         </p>
 
-        {quoteOnly ? (
+        {showSilverBaseWithCuts ? (
+          <>
+            <p className="font-display text-xl text-silver-bright">
+              {formatCents(estimate.totalCents ?? 0)}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-steel">
+              Silver base above · {CUTS_QUOTE_NOTE}. Save &amp; request quote — no online
+              checkout for cuts.
+            </p>
+          </>
+        ) : quoteOnly ? (
           <>
             {metal === 'plating' || customRequest ? (
               <>

@@ -80,6 +80,15 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (custom?.cuts && custom.cuts.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          'Cuts & textures are upon request and cannot check out online. We will email a price.',
+      },
+      { status: 400 },
+    );
+  }
   if (custom?.finish && custom.finish !== 'polished') {
     return NextResponse.json(
       {

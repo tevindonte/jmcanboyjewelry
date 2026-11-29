@@ -2,6 +2,8 @@
 
 import { create } from 'zustand';
 import type { GoldColor, SilverFinishId } from '@/lib/custom-request';
+import type { CutTextureId } from '@/lib/cuts.config';
+import { toggleCutTexture } from '@/lib/cuts.config';
 import type { ArchChoice, MetalId, ToothStyle } from '@/lib/pricing.config';
 import type { TeethMap, ToothId } from '@/lib/pricing';
 import { toothIdsForArch } from '@/lib/pricing';
@@ -45,6 +47,8 @@ type BuilderState = {
   silverFinish: SilverFinishId;
   /** Stones requested (quote-only). */
   stones: boolean;
+  /** Optional cuts & textures (quote-only add-ons). */
+  cuts: CutTextureId[];
   teeth: TeethMap;
   selected: ToothId[];
   hovered: ToothId | null;
@@ -60,6 +64,8 @@ type BuilderState = {
   setGoldColor: (color: GoldColor) => void;
   setSilverFinish: (finish: SilverFinishId) => void;
   setStones: (on: boolean) => void;
+  setCuts: (cuts: CutTextureId[]) => void;
+  toggleCut: (id: CutTextureId) => void;
   setCustomRequest: (on: boolean) => void;
   setCustomNotes: (notes: string) => void;
   setCustomReferenceUrl: (url: string) => void;
@@ -105,6 +111,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   goldColor: 'yellow',
   silverFinish: 'polished',
   stones: false,
+  cuts: [],
   teeth: emptyTeeth(),
   selected: [],
   hovered: null,
@@ -124,6 +131,11 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   setSilverFinish: (silverFinish) => set({ silverFinish }),
 
   setStones: (stones) => set({ stones }),
+
+  setCuts: (cuts) => set({ cuts }),
+
+  toggleCut: (id) =>
+    set((s) => ({ cuts: toggleCutTexture(s.cuts, id) })),
 
   setCustomRequest: (on) => set({ customRequest: on }),
 

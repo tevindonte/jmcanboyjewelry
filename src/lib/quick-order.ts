@@ -410,10 +410,12 @@ export function quickOrderCheckoutPath(opts: {
   style?: QuickStyleId | null;
   finish?: QuickFinishId | null;
   somethingElse?: boolean;
+  cuts?: readonly string[] | null;
 }): 'deposit' | 'quote' {
   if (opts.somethingElse) return 'quote';
   if (opts.style === 'stones') return 'quote';
   if (opts.finish && opts.finish !== 'polished') return 'quote';
+  if (opts.cuts && opts.cuts.length > 0) return 'quote';
   return isQuoteOnlyMetal(opts.metal) ? 'quote' : 'deposit';
 }
 

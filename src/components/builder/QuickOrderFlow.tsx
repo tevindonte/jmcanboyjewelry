@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
 import { CutsTexturesChips } from '@/components/builder/CutsTexturesChips';
+import { QuickConfirmPreview3D } from '@/components/builder/QuickConfirmPreview3D';
+import { QuickConfirmTeethChart } from '@/components/builder/QuickConfirmTeethChart';
 import { SaveDesignPanel } from '@/components/builder/SaveDesignPanel';
 import { useBuilderStore } from '@/store/builder-store';
 import {
@@ -16,7 +18,7 @@ import {
   formatCutsList,
   type CutTextureId,
 } from '@/lib/cuts.config';
-import { formatCents } from '@/lib/pricing';
+import { formatCents, type TeethMap, type ToothId } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
 import type { SiteMode } from '@/lib/site.config';
@@ -27,10 +29,12 @@ import {
   QUICK_STYLES,
   buildQuickTeeth,
   buildTeethFromCounts,
+  clampArchToothCount,
   countsForQuickSet,
   countsFromTeeth,
   emptyTeethMap,
   estimateQuickOrder,
+  estimateQuickOrderFromTeeth,
   labelForCounts,
   matchQuickSet,
   matchQuickSetFromCounts,
@@ -39,7 +43,11 @@ import {
   quickOrderCheckoutPath,
   quickOrderKitDepositSummary,
   quickSetAriaLabel,
+  restyleTeethMap,
+  selectedArchCount,
+  shouldMountQuickConfirmPreview,
   stepArchToothCount,
+  toggleToothInMap,
   type ArchToothCount,
   type QuickFinishId,
   type QuickGoldKarat,
@@ -103,6 +111,7 @@ function syncStore(opts: {
   cuts: CutTextureId[];
   somethingElse: boolean;
   notes?: string;
+  teethOverride?: TeethMap | null;
 }) {
   const store = useBuilderStore.getState();
   if (opts.somethingElse) {
@@ -116,9 +125,11 @@ function syncStore(opts: {
     return;
   }
   if (opts.topCount + opts.bottomCount === 0 || !opts.style) return;
-  const teeth = opts.setId
-    ? buildQuickTeeth(opts.setId, opts.style)
-    : buildTeethFromCounts(opts.topCount, opts.bottomCount, opts.style);
+  const teeth =
+    opts.teethOverride ??
+    (opts.setId
+      ? buildQuickTeeth(opts.setId, opts.style)
+      : buildTeethFromCounts(opts.topCount, opts.bottomCount, opts.style));
   const arch =
     opts.topCount > 0 && opts.bottomCount > 0
       ? 'both'
@@ -132,6 +143,50 @@ function syncStore(opts: {
   store.setCuts(opts.cuts);
   store.setSilverFinish(opts.metal === 'silver' ? opts.finish : 'polished');
   store.setGoldColor(opts.goldColor);
+}
+
+/** Small preview of selected teeth for the “See it in 3D” card. */
+function SelectionPreviewSvg({ teeth }: { teeth: TeethMap }) {
+  const upper = (['U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7', 'U8'] as ToothId[]).map(
+    (id) => Boolean(teeth[id] && teeth[id] !== 'none'),
+  );
+  const lower = (['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'] as ToothId[]).map(
+    (id) => Boolean(teeth[id] && teeth[id] !== 'none'),
+  );
+  const hasLower = lower.some(Boolean);
+  return (
+    <svg
+      viewBox={`0 0 88 ${hasLower ? 36 : 18}`}
+      className="h-10 w-auto text-silver"
+      aria-hidden
+    >
+      {upper.map((on, i) => (
+        <rect
+          key={`u${i}`}
+          x={2 + i * 11}
+          y={2}
+          width="9"
+          height="14"
+          rx="1.5"
+          fill="currentColor"
+          opacity={on ? 0.95 : 0.22}
+        />
+      ))}
+      {hasLower &&
+        lower.map((on, i) => (
+          <rect
+            key={`l${i}`}
+            x={2 + i * 11}
+            y={20}
+            width="9"
+            height="14"
+            rx="1.5"
+            fill="currentColor"
+            opacity={on ? 0.85 : 0.18}
+          />
+        ))}
+    </svg>
+  );
 }
 
 function CountStepper({
@@ -221,6 +276,8 @@ export function QuickOrderFlow({
   const [ballpark, setBallpark] = useState<{ low: number; high: number } | null>(
     null,
   );
+  const [teethOverride, setTeethOverride] = useState<TeethMap | null>(null);
+  const [teethConfirmed, setTeethConfirmed] = useState(false);
 
   const stones = style === 'stones';
   const hasCuts = cuts.length > 0;
@@ -230,12 +287,34 @@ export function QuickOrderFlow({
     hasArchSelection && style && metal === 'silver' && !stones && !somethingElse,
   );
 
+  const effectiveTeeth = useMemo(() => {
+    if (somethingElse || !hasArchSelection || !style) return emptyTeethMap();
+    if (teethOverride) return teethOverride;
+    return setId
+      ? buildQuickTeeth(setId, style)
+      : buildTeethFromCounts(topCount, bottomCount, style);
+  }, [
+    somethingElse,
+    hasArchSelection,
+    style,
+    teethOverride,
+    setId,
+    topCount,
+    bottomCount,
+  ]);
+
   function applyCounts(nextTop: ArchToothCount, nextBottom: ArchToothCount) {
+    setTeethOverride(null);
+    setTeethConfirmed(false);
     setTopCount(nextTop);
     setBottomCount(nextBottom);
     setSomethingElse(false);
     setSetId(matchQuickSetFromCounts(nextTop, nextBottom));
   }
+
+  useEffect(() => {
+    if (step !== 5) setTeethConfirmed(false);
+  }, [step]);
 
   useEffect(() => {
     if (somethingElse) {
@@ -268,6 +347,7 @@ export function QuickOrderFlow({
       stones,
       cuts,
       somethingElse: false,
+      teethOverride,
     });
   }, [
     setId,
@@ -283,19 +363,28 @@ export function QuickOrderFlow({
     cuts,
     somethingElse,
     otherNotes,
+    teethOverride,
   ]);
 
   const estimate =
     hasArchSelection && style && metal && !somethingElse
-      ? estimateQuickOrder({
-          setId,
-          topCount,
-          bottomCount,
-          style,
-          metal,
-          tier,
-          appliedSpot,
-        })
+      ? teethOverride
+        ? estimateQuickOrderFromTeeth({
+            teeth: teethOverride,
+            style,
+            metal,
+            tier,
+            appliedSpot,
+          })
+        : estimateQuickOrder({
+            setId,
+            topCount,
+            bottomCount,
+            style,
+            metal,
+            tier,
+            appliedSpot,
+          })
       : null;
 
   const customCountPreview = estimateQuickOrder({
@@ -314,7 +403,8 @@ export function QuickOrderFlow({
     !stones &&
     !hasCuts &&
     finish === 'polished' &&
-    !somethingElse
+    !somethingElse &&
+    !teethOverride
       ? quickOrderKitDepositSummary({
           setId,
           topCount,
@@ -324,7 +414,37 @@ export function QuickOrderFlow({
           tier,
           appliedSpot,
         })
-      : null;
+      : hasArchSelection &&
+          style &&
+          metal === 'silver' &&
+          !stones &&
+          !hasCuts &&
+          finish === 'polished' &&
+          !somethingElse &&
+          teethOverride
+        ? (() => {
+            const est = estimateQuickOrderFromTeeth({
+              teeth: teethOverride,
+              style,
+              metal,
+              tier,
+              appliedSpot,
+              fulfillment: 'kit_mail',
+            });
+            if (!est.priced || est.totalCents == null || est.depositCents == null) {
+              return null;
+            }
+            const grillCents = est.afterDiscountCents ?? 0;
+            const kitCents = est.kitFeeCents ?? 0;
+            return {
+              grillCents,
+              kitCents,
+              dueTodayCents: est.depositCents,
+              restCents:
+                est.balanceCents ?? grillCents - (est.depositCents - kitCents),
+            };
+          })()
+        : null;
 
   useEffect(() => {
     if (
@@ -340,7 +460,7 @@ export function QuickOrderFlow({
       return;
     }
     let cancelled = false;
-    const teeth = buildTeethFromCounts(topCount, bottomCount, style);
+    const teeth = teethOverride ?? buildTeethFromCounts(topCount, bottomCount, style);
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
@@ -379,6 +499,7 @@ export function QuickOrderFlow({
     goldKarat,
     somethingElse,
     stones,
+    teethOverride,
   ]);
 
   function customize() {
@@ -410,9 +531,22 @@ export function QuickOrderFlow({
         stones,
         cuts,
         somethingElse: false,
+        teethOverride,
       });
     }
     onCustomize();
+  }
+
+  function handleConfirmToothToggle(id: ToothId) {
+    if (!style) return;
+    const next = toggleToothInMap(effectiveTeeth, id, style);
+    const nextTop = clampArchToothCount(selectedArchCount(next, 'top'));
+    const nextBottom = clampArchToothCount(selectedArchCount(next, 'bottom'));
+    setTeethOverride(next);
+    setTopCount(nextTop);
+    setBottomCount(nextBottom);
+    setSetId(matchQuickSet(next));
+    setTeethConfirmed(false);
   }
 
   useEffect(() => {
@@ -424,6 +558,7 @@ export function QuickOrderFlow({
         setMetal(s.metal);
         setGoldKarat(s.goldKarat);
         setGoldColor(s.goldColor);
+        setTeethOverride(null);
         setStep(5);
         return;
       }
@@ -437,11 +572,20 @@ export function QuickOrderFlow({
         setTopCount(counts.top);
         setBottomCount(counts.bottom);
         setSetId(matchedSet ?? matchQuickSetFromCounts(counts.top, counts.bottom));
+        setTeethOverride(null);
       } else if (matchedSet) {
         const c = countsForQuickSet(matchedSet);
         setTopCount(c.top);
         setBottomCount(c.bottom);
         setSetId(matchedSet);
+        setTeethOverride(null);
+      } else {
+        const top = clampArchToothCount(selectedArchCount(s.teeth, 'top'));
+        const bottom = clampArchToothCount(selectedArchCount(s.teeth, 'bottom'));
+        setTopCount(top);
+        setBottomCount(bottom);
+        setSetId(null);
+        setTeethOverride(top + bottom > 0 ? { ...emptyTeethMap(), ...s.teeth } : null);
       }
       if (matchedStyle) setStyle(matchedStyle);
       setMetal(s.metal);
@@ -449,11 +593,10 @@ export function QuickOrderFlow({
       setGoldColor(s.goldColor);
       setFinish(s.silverFinish);
       setCuts(s.cuts);
-      const hasSel = Boolean(
-        counts
-          ? counts.top + counts.bottom > 0
-          : matchedSet,
-      );
+      const hasSel =
+        (counts ? counts.top + counts.bottom > 0 : false) ||
+        Boolean(matchedSet) ||
+        selectedArchCount(s.teeth, 'top') + selectedArchCount(s.teeth, 'bottom') > 0;
       if (hasSel && matchedStyle && s.metal === 'silver' && !s.stones) {
         setStep(4);
       } else if (hasSel && matchedStyle && s.metal) {
@@ -549,6 +692,8 @@ export function QuickOrderFlow({
               const next = id as QuickSetId;
               const counts = countsForQuickSet(next);
               setSomethingElse(false);
+              setTeethOverride(null);
+              setTeethConfirmed(false);
               setSetId(next);
               setTopCount(counts.top);
               setBottomCount(counts.bottom);
@@ -619,7 +764,8 @@ export function QuickOrderFlow({
           <div className="mt-8 space-y-4 rounded-md border border-border p-4">
             <h3 className="font-display text-base text-silver-bright">Custom count</h3>
             <p className="text-xs text-steel">
-              Even counts only, centered on the midline — same mapping as the cards above.
+              Any count from 1 to 8 per arch, filled from the midline out. Odd counts put the
+              extra tooth on the left. Even counts match the cards above.
             </p>
             <CountStepper
               label="Top teeth"
@@ -648,13 +794,14 @@ export function QuickOrderFlow({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-steel">Add at least 2 teeth on top or bottom.</p>
+              <p className="text-xs text-steel">Add at least 1 tooth on top or bottom.</p>
             )}
             <button
               type="button"
               disabled={!hasArchSelection}
               onClick={() => {
                 setSomethingElse(false);
+                setTeethOverride(null);
                 setStyle('plain');
                 setStep(2);
               }}
@@ -677,6 +824,8 @@ export function QuickOrderFlow({
             value={style}
             onChange={(id) => {
               setStyle(id);
+              setTeethConfirmed(false);
+              setTeethOverride((prev) => (prev ? restyleTeethMap(prev, id) : null));
             }}
             className="mt-4 grid gap-3"
             optionClassName={(selected) =>
@@ -1007,7 +1156,11 @@ export function QuickOrderFlow({
       {step === 5 && (
         <section aria-labelledby="quick-summary-heading" className="space-y-4">
           <h2 id="quick-summary-heading" className="font-display text-lg text-silver-bright">
-            {somethingElse ? 'Something else' : 'Finish'}
+            {somethingElse
+              ? 'Something else'
+              : teethConfirmed
+                ? 'Finish'
+                : 'Confirm teeth'}
           </h2>
 
           {somethingElse ? (
@@ -1030,85 +1183,178 @@ export function QuickOrderFlow({
                   required
                 />
               </label>
+              <SaveDesignPanel siteMode={siteMode} />
+            </div>
+          ) : !teethConfirmed && style ? (
+            <div className="space-y-4">
+              <p className="text-sm text-text-muted">
+                {summarySetLabel}
+                {styleLabel ? ` · ${styleLabel}` : ''}
+                {metalLabel ? ` · ${metalLabel}` : ''}
+              </p>
+
+              {shouldMountQuickConfirmPreview(step, somethingElse) && (
+                <QuickConfirmPreview3D />
+              )}
+
+              <QuickConfirmTeethChart
+                teeth={effectiveTeeth}
+                showTop={topCount > 0 || selectedArchCount(effectiveTeeth, 'top') > 0}
+                showBottom={
+                  bottomCount > 0 || selectedArchCount(effectiveTeeth, 'bottom') > 0
+                }
+                style={style}
+                onToggle={handleConfirmToothToggle}
+              />
+
+              <div className="space-y-1" aria-live="polite">
+                <p className="font-display text-xl text-silver-bright">
+                  {kitSummary
+                    ? `Grill ${formatCents(kitSummary.grillCents)}`
+                    : pricePreviewLabel() || '—'}
+                </p>
+                <p className="text-sm text-steel">
+                  {topCount + bottomCount} teeth selected
+                  {estimate?.minimumApplied
+                    ? ` · Minimum order $${pricing.minimumOrder}`
+                    : ''}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={customize}
+                className="flex min-h-14 w-full items-center gap-4 rounded-md border-2 border-silver/50 bg-bg-elevated px-4 py-3 text-left transition-colors hover:border-silver hover:bg-silver/10"
+              >
+                <SelectionPreviewSvg teeth={effectiveTeeth} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-base font-semibold text-silver-bright">
+                    See it in 3D &amp; customize
+                  </span>
+                  <span className="text-xs text-steel">
+                    Open the full builder with your current selection
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={topCount + bottomCount === 0}
+                onClick={() => setTeethConfirmed(true)}
+                className="min-h-12 w-full rounded-md bg-silver-bright px-4 py-3 text-sm font-semibold text-bg hover:bg-silver disabled:opacity-40"
+              >
+                Looks right
+              </button>
             </div>
           ) : (
-            <div className="space-y-2 text-sm text-text-muted">
-              <p>
-                <span className="text-steel">Set:</span> {summarySetLabel}
-              </p>
-              <p>
-                <span className="text-steel">Style:</span> {styleLabel}
-                {stones ? ' (upon request)' : ''}
-              </p>
-              {hasCuts && (
+            <div className="space-y-4">
+              <div className="space-y-2 text-sm text-text-muted">
                 <p>
-                  <span className="text-steel">Cuts &amp; textures:</span>{' '}
-                  {formatCutsList(cuts)}
+                  <span className="text-steel">Set:</span> {summarySetLabel}
                 </p>
-              )}
-              <p>
-                <span className="text-steel">Metal:</span> {metalLabel}
-              </p>
-              {metal === 'silver' && !stones && (
                 <p>
-                  <span className="text-steel">Finish:</span> {finishLabel(finish)}
+                  <span className="text-steel">Style:</span> {styleLabel}
+                  {stones ? ' (upon request)' : ''}
                 </p>
-              )}
-              {(finish === 'black' || finish === 'gold_plated') && metal === 'silver' && (
-                <p className="text-steel">{FINISH_WEAR_NOTE}</p>
-              )}
-              <p className="font-display text-xl text-silver-bright" aria-live="polite">
-                {kitSummary
-                  ? `Grill ${formatCents(kitSummary.grillCents)}`
-                  : pricePreviewLabel()}
-              </p>
-              {kitSummary && (
-                <div className="space-y-1 rounded-md border border-border bg-bg-elevated p-3 text-sm">
+                {hasCuts && (
                   <p>
-                    Kit ${pricing.kitFee}: We mail you a kit after your deposit, charged on top of
-                    the grill.
+                    <span className="text-steel">Cuts &amp; textures:</span>{' '}
+                    {formatCutsList(cuts)}
                   </p>
+                )}
+                <p>
+                  <span className="text-steel">Metal:</span> {metalLabel}
+                </p>
+                {metal === 'silver' && !stones && (
                   <p>
-                    Due today:{' '}
-                    <span className="text-silver-bright">
-                      {formatCents(kitSummary.dueTodayCents)}
-                    </span>{' '}
-                    (50% of the grill + kit)
+                    <span className="text-steel">Finish:</span> {finishLabel(finish)}
                   </p>
-                  <p>
-                    Rest ({formatCents(kitSummary.restCents)}) due before it ships.
-                  </p>
+                )}
+                {(finish === 'black' || finish === 'gold_plated') && metal === 'silver' && (
+                  <p className="text-steel">{FINISH_WEAR_NOTE}</p>
+                )}
+                <p className="font-display text-xl text-silver-bright" aria-live="polite">
+                  {kitSummary
+                    ? `Grill ${formatCents(kitSummary.grillCents)}`
+                    : pricePreviewLabel()}
+                </p>
+                {estimate?.minimumApplied && (
                   <p className="text-xs text-steel">
-                    Have a dentist scan or local in Westchester? Pick that at checkout, no kit fee.
+                    Minimum order ${pricing.minimumOrder}.
                   </p>
-                </div>
-              )}
+                )}
+                {kitSummary && (
+                  <div className="space-y-1 rounded-md border border-border bg-bg-elevated p-3 text-sm">
+                    <p>
+                      Kit ${pricing.kitFee}: We mail you a kit after your deposit, charged on top
+                      of the grill.
+                    </p>
+                    <p>
+                      Due today:{' '}
+                      <span className="text-silver-bright">
+                        {formatCents(kitSummary.dueTodayCents)}
+                      </span>{' '}
+                      (50% of the grill + kit)
+                    </p>
+                    <p>
+                      Rest ({formatCents(kitSummary.restCents)}) due before it ships.
+                    </p>
+                    <p className="text-xs text-steel">
+                      Have a dentist scan or local in Westchester? Pick that at checkout, no kit
+                      fee.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={customize}
+                className="flex min-h-14 w-full items-center gap-4 rounded-md border-2 border-silver/50 bg-bg-elevated px-4 py-3 text-left transition-colors hover:border-silver hover:bg-silver/10"
+              >
+                <SelectionPreviewSvg teeth={effectiveTeeth} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-base font-semibold text-silver-bright">
+                    See it in 3D &amp; customize
+                  </span>
+                  <span className="text-xs text-steel">
+                    Open the full builder with your current selection
+                  </span>
+                </span>
+              </button>
+
+              <SaveDesignPanel siteMode={siteMode} />
+
+              <button
+                type="button"
+                onClick={() => setTeethConfirmed(false)}
+                className="min-h-11 text-sm text-steel underline-offset-2 hover:text-silver hover:underline"
+              >
+                Back to confirm teeth
+              </button>
             </div>
           )}
-
-          <SaveDesignPanel siteMode={siteMode} />
 
           <button
             type="button"
             onClick={() => {
               if (somethingElse) setStep(1);
-              else if (needsFinishStep) setStep(4);
+              else if (!teethConfirmed) {
+                if (needsFinishStep) setStep(4);
+                else setStep(3);
+              } else if (needsFinishStep) setStep(4);
               else setStep(3);
             }}
             className="min-h-11 text-sm text-steel underline-offset-2 hover:text-silver hover:underline"
           >
-            {somethingElse ? 'Back to set' : needsFinishStep ? 'Back to finish' : 'Back to metal'}
+            {somethingElse
+              ? 'Back to set'
+              : needsFinishStep
+                ? 'Back to finish'
+                : 'Back to metal'}
           </button>
         </section>
       )}
-
-      <button
-        type="button"
-        onClick={customize}
-        className="min-h-12 w-full rounded-md border border-border px-4 py-3 text-sm font-medium text-silver hover:border-silver/60 hover:bg-bg-elevated"
-      >
-        Customize teeth
-      </button>
     </div>
   );
 }

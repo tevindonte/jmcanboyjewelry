@@ -149,28 +149,32 @@ export function emptyTeethMap(): TeethMap {
   return map;
 }
 
-/** Even counts only — centered on the midline (same rule as Top 4 / Top 6 / Top 8). */
-export const ARCH_TOOTH_COUNTS = [0, 2, 4, 6, 8] as const;
+/** Counts 0–8 per arch — midline-outward (same even mapping as Top 4 / Top 6 / Top 8). */
+export const ARCH_TOOTH_COUNTS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 export type ArchToothCount = (typeof ARCH_TOOTH_COUNTS)[number];
 
 export function isArchToothCount(n: number): n is ArchToothCount {
   return (ARCH_TOOTH_COUNTS as readonly number[]).includes(n);
 }
 
-/** Step ±2 via index; clamps at 0 and 8. Odd steps are impossible. */
+export function clampArchToothCount(n: number): ArchToothCount {
+  if (n <= 0) return 0;
+  if (n >= 8) return 8;
+  return n as ArchToothCount;
+}
+
+/** Step ±1; clamps at 0 and 8. */
 export function stepArchToothCount(
   current: ArchToothCount,
   delta: -1 | 1,
 ): ArchToothCount {
-  const idx = ARCH_TOOTH_COUNTS.indexOf(current);
-  const next = idx + delta;
-  if (next < 0 || next >= ARCH_TOOTH_COUNTS.length) return current;
-  return ARCH_TOOTH_COUNTS[next]!;
+  return clampArchToothCount(current + delta);
 }
 
 /**
- * Midline-centered tooth IDs for an arch.
- * Top 2 → U4–U5, Top 4 → U3–U6, Top 6 → U2–U7, Top 8 → U1–U8 (same for L*).
+ * Midline-outward tooth IDs for an arch.
+ * Even counts reuse the preset mapping (Top 2 → 4–5, Top 4 → 3–6, …).
+ * Odd counts place the extra tooth on the left of the midline.
  */
 export function centeredToothIds(
   arch: 'top' | 'bottom',
@@ -178,11 +182,71 @@ export function centeredToothIds(
 ): ToothId[] {
   if (count === 0) return [];
   const prefix = arch === 'top' ? 'U' : 'L';
-  const start = (8 - count) / 2 + 1;
-  return Array.from({ length: count }, (_, i) => {
-    const n = (start + i) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-    return `${prefix}${n}` as ToothId;
-  });
+  const leftFromMid = [4, 3, 2, 1] as const;
+  const rightFromMid = [5, 6, 7, 8] as const;
+  const leftCount = count - Math.floor(count / 2);
+  const rightCount = Math.floor(count / 2);
+  const nums = [
+    ...leftFromMid.slice(0, leftCount),
+    ...rightFromMid.slice(0, rightCount),
+  ].sort((a, b) => a - b);
+  return nums.map((n) => `${prefix}${n}` as ToothId);
+}
+
+/** How many teeth are capped on an arch. */
+export function selectedArchCount(
+  teeth: TeethMap,
+  arch: 'top' | 'bottom',
+): number {
+  const prefix = arch === 'top' ? 'U' : 'L';
+  return Object.entries(teeth).filter(
+    ([id, s]) => id.startsWith(prefix) && s && s !== 'none',
+  ).length;
+}
+
+export function archChoiceFromTeeth(teeth: TeethMap): ArchChoice {
+  const top = selectedArchCount(teeth, 'top');
+  const bottom = selectedArchCount(teeth, 'bottom');
+  if (top > 0 && bottom > 0) return 'both';
+  if (bottom > 0) return 'bottom';
+  return 'top';
+}
+
+/** Toggle a tooth on/off using the quick style (stones → plain caps). */
+export function toggleToothInMap(
+  teeth: TeethMap,
+  id: ToothId,
+  style: QuickStyleId,
+): TeethMap {
+  const next: TeethMap = { ...emptyTeethMap(), ...teeth };
+  const toothStyle = toothStyleForQuickStyle(style);
+  if (next[id] && next[id] !== 'none') next[id] = 'none';
+  else next[id] = toothStyle;
+  return next;
+}
+
+/** Re-apply a quick style onto already-selected teeth (keep selection mask). */
+export function restyleTeethMap(
+  teeth: TeethMap,
+  style: QuickStyleId,
+): TeethMap {
+  const toothStyle = toothStyleForQuickStyle(style);
+  const next = emptyTeethMap();
+  for (const [id, s] of Object.entries(teeth)) {
+    next[id as ToothId] = s && s !== 'none' ? toothStyle : 'none';
+  }
+  return next;
+}
+
+/**
+ * Confirm-step 3D mounts only on the final quick-order step (not earlier).
+ * Used by UI and tests — keep in sync with QuickOrderFlow.
+ */
+export function shouldMountQuickConfirmPreview(
+  step: number,
+  somethingElse: boolean,
+): boolean {
+  return step === 5 && !somethingElse;
 }
 
 export function archFromCounts(
@@ -236,7 +300,7 @@ export function labelForCounts(top: ArchToothCount, bottom: ArchToothCount): str
   return 'Custom';
 }
 
-/** Infer even centered counts from a teeth map (null if not a centered even selection). */
+/** Infer centered counts from a teeth map (null if not a midline-outward selection). */
 export function countsFromTeeth(teeth: TeethMap): {
   top: ArchToothCount;
   bottom: ArchToothCount;
@@ -448,6 +512,27 @@ export function estimateQuickOrder(opts: {
   return calculateEstimate({
     arch,
     teeth,
+    fulfillment: opts.fulfillment ?? 'local_impression',
+    tier: opts.tier,
+    appliedSpot: opts.appliedSpot,
+    metal: metalForEstimate,
+  });
+}
+
+/** Estimate from an arbitrary teeth map (confirm-step toggles / builder sync). */
+export function estimateQuickOrderFromTeeth(opts: {
+  teeth: TeethMap;
+  style: QuickStyleId;
+  metal: MetalId;
+  tier: OrderTier;
+  appliedSpot: number;
+  fulfillment?: 'local_impression' | 'kit_mail' | 'dentist_scan';
+}): EstimateResult {
+  const metalForEstimate =
+    opts.style === 'stones' ? 'plating' : opts.metal;
+  return calculateEstimate({
+    arch: archChoiceFromTeeth(opts.teeth),
+    teeth: opts.teeth,
     fulfillment: opts.fulfillment ?? 'local_impression',
     tier: opts.tier,
     appliedSpot: opts.appliedSpot,

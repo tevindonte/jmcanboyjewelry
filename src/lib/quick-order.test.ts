@@ -17,6 +17,7 @@ import {
   centeredToothIds,
   emptyTeethMap,
   estimateQuickOrder,
+  estimateQuickOrderFromTeeth,
   matchQuickSet,
   matchQuickSetFromCounts,
   matchQuickStyle,
@@ -26,7 +27,11 @@ import {
   parseQuickStyleId,
   quickOrderCheckoutPath,
   quickOrderKitDepositSummary,
+  restyleTeethMap,
+  selectedArchCount,
+  shouldMountQuickConfirmPreview,
   stepArchToothCount,
+  toggleToothInMap,
   QUICK_SETS,
 } from './quick-order';
 
@@ -302,7 +307,7 @@ describe('matchQuickSet / matchQuickStyle', () => {
   });
 });
 
-describe('custom count steppers (centered even counts)', () => {
+describe('custom count steppers (1–8 midline-outward)', () => {
   it('maps even counts to the same teeth as preset cards', () => {
     expect(centeredToothIds('top', 4)).toEqual(['U3', 'U4', 'U5', 'U6']);
     expect(centeredToothIds('top', 6)).toEqual(['U2', 'U3', 'U4', 'U5', 'U6', 'U7']);
@@ -333,6 +338,26 @@ describe('custom count steppers (centered even counts)', () => {
     expect(matchQuickSetFromCounts(2, 0)).toBeNull();
   });
 
+  it('odd counts place the extra tooth on the left of the midline', () => {
+    expect(centeredToothIds('top', 1)).toEqual(['U4']);
+    expect(centeredToothIds('top', 3)).toEqual(['U3', 'U4', 'U5']);
+    expect(centeredToothIds('top', 5)).toEqual(['U2', 'U3', 'U4', 'U5', 'U6']);
+    expect(centeredToothIds('top', 7)).toEqual([
+      'U1',
+      'U2',
+      'U3',
+      'U4',
+      'U5',
+      'U6',
+      'U7',
+    ]);
+    expect(centeredToothIds('bottom', 1)).toEqual(['L4']);
+    expect(centeredToothIds('bottom', 3)).toEqual(['L3', 'L4', 'L5']);
+    // Extra on left: for count 3, left of midline has U3+U4 (2) vs right U5 (1)
+    expect(centeredToothIds('top', 3).filter((id) => id <= 'U4')).toHaveLength(2);
+    expect(centeredToothIds('top', 3).filter((id) => id >= 'U5')).toHaveLength(1);
+  });
+
   it('custom count prices match preset / builder estimate', () => {
     const viaCounts = estimateQuickOrder({
       topCount: 6,
@@ -361,22 +386,116 @@ describe('custom count steppers (centered even counts)', () => {
     expect(viaCounts.totalCents).toBe(viaBuilder.totalCents);
   });
 
-  it('cannot go below 0 or above 8; odd numbers are impossible', () => {
+  it('shows $150 minimum when total falls under it', () => {
+    const one = estimateQuickOrder({
+      topCount: 1,
+      bottomCount: 0,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(one.minimumApplied).toBe(true);
+    expect(one.totalCents).toBe((pricing.minimumOrder ?? 150) * 100);
+
+    const two = estimateQuickOrder({
+      topCount: 2,
+      bottomCount: 0,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(two.minimumApplied).toBe(true);
+    expect(two.totalCents).toBe((pricing.minimumOrder ?? 150) * 100);
+  });
+
+  it('steps by 1 from 0 to 8 inclusive', () => {
     expect(stepArchToothCount(0, -1)).toBe(0);
     expect(stepArchToothCount(8, 1)).toBe(8);
-    expect(stepArchToothCount(0, 1)).toBe(2);
-    expect(stepArchToothCount(2, 1)).toBe(4);
-    expect(stepArchToothCount(6, -1)).toBe(4);
+    expect(stepArchToothCount(0, 1)).toBe(1);
+    expect(stepArchToothCount(1, 1)).toBe(2);
+    expect(stepArchToothCount(3, -1)).toBe(2);
     let n = stepArchToothCount(0, 1);
     const seen = new Set<number>([0, n]);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       n = stepArchToothCount(n, 1);
       seen.add(n);
     }
-    for (const v of seen) {
-      expect(v % 2).toBe(0);
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThanOrEqual(8);
-    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+});
+
+describe('confirm-step tooth toggles', () => {
+  it('toggling teeth changes count and price', () => {
+    let teeth = buildTeethFromCounts(4, 0, 'plain');
+    const before = estimateQuickOrderFromTeeth({
+      teeth,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(selectedArchCount(teeth, 'top')).toBe(4);
+    expect(before.selectedToothCount).toBe(4);
+
+    teeth = toggleToothInMap(teeth, 'U3', 'plain');
+    const afterRemove = estimateQuickOrderFromTeeth({
+      teeth,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(selectedArchCount(teeth, 'top')).toBe(3);
+    expect(afterRemove.selectedToothCount).toBe(3);
+    expect(afterRemove.totalCents).not.toBe(before.totalCents);
+
+    teeth = toggleToothInMap(teeth, 'U2', 'plain');
+    const afterAdd = estimateQuickOrderFromTeeth({
+      teeth,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(selectedArchCount(teeth, 'top')).toBe(4);
+    expect(afterAdd.selectedToothCount).toBe(4);
+  });
+
+  it('state syncs with the builder via the same teeth map', () => {
+    // Top 3 + U1 is not a quick-set preset
+    const quickTeeth = buildTeethFromCounts(3, 0, 'window');
+    const toggled = toggleToothInMap(quickTeeth, 'U1', 'window');
+    const restyled = restyleTeethMap(toggled, 'deepcut');
+
+    const viaQuick = estimateQuickOrderFromTeeth({
+      teeth: restyled,
+      style: 'deepcut',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    const viaBuilder = calculateEstimate({
+      arch: 'top',
+      teeth: restyled,
+      fulfillment: 'local_impression',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'silver',
+    });
+    expect(viaQuick.totalCents).toBe(viaBuilder.totalCents);
+    expect(viaQuick.selectedToothCount).toBe(viaBuilder.selectedToothCount);
+    expect(matchQuickSet(restyled)).toBeNull();
+    expect(selectedArchCount(restyled, 'top')).toBe(4);
+  });
+
+  it('3D preview helper only mounts on the confirm step', () => {
+    expect(shouldMountQuickConfirmPreview(1, false)).toBe(false);
+    expect(shouldMountQuickConfirmPreview(2, false)).toBe(false);
+    expect(shouldMountQuickConfirmPreview(3, false)).toBe(false);
+    expect(shouldMountQuickConfirmPreview(4, false)).toBe(false);
+    expect(shouldMountQuickConfirmPreview(5, false)).toBe(true);
+    expect(shouldMountQuickConfirmPreview(5, true)).toBe(false);
   });
 });

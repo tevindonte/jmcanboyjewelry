@@ -20,15 +20,21 @@ import {
   QUICK_SETS,
   QUICK_STYLES,
   buildQuickTeeth,
+  buildTeethFromCounts,
+  countsForQuickSet,
+  countsFromTeeth,
   emptyTeethMap,
   estimateQuickOrder,
-  getQuickSet,
+  labelForCounts,
   matchQuickSet,
+  matchQuickSetFromCounts,
   matchQuickStyle,
   parseQuickDeepLink,
   quickOrderCheckoutPath,
   quickOrderKitDepositSummary,
   quickSetAriaLabel,
+  stepArchToothCount,
+  type ArchToothCount,
   type QuickFinishId,
   type QuickGoldKarat,
   type QuickSetId,
@@ -80,6 +86,8 @@ function SetIcon({ count }: { count: number }) {
 
 function syncStore(opts: {
   setId: QuickSetId | null;
+  topCount: ArchToothCount;
+  bottomCount: ArchToothCount;
   style: QuickStyleId | null;
   metal: MetalId;
   goldKarat: QuickGoldKarat;
@@ -99,15 +107,71 @@ function syncStore(opts: {
     if (opts.notes != null) store.setCustomNotes(opts.notes);
     return;
   }
-  if (!opts.setId || !opts.style) return;
-  const def = getQuickSet(opts.setId);
-  const teeth = buildQuickTeeth(opts.setId, opts.style);
-  store.loadDesign(def.arch, teeth, opts.metal, opts.goldKarat);
+  if (opts.topCount + opts.bottomCount === 0 || !opts.style) return;
+  const teeth = opts.setId
+    ? buildQuickTeeth(opts.setId, opts.style)
+    : buildTeethFromCounts(opts.topCount, opts.bottomCount, opts.style);
+  const arch =
+    opts.topCount > 0 && opts.bottomCount > 0
+      ? 'both'
+      : opts.bottomCount > 0
+        ? 'bottom'
+        : 'top';
+  store.loadDesign(arch, teeth, opts.metal, opts.goldKarat);
   store.setCustomRequest(false);
   store.setCustomNotes('');
   store.setStones(opts.stones || opts.style === 'stones');
   store.setSilverFinish(opts.metal === 'silver' ? opts.finish : 'polished');
   store.setGoldColor(opts.goldColor);
+}
+
+function CountStepper({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: ArchToothCount;
+  onChange: (next: ArchToothCount) => void;
+}) {
+  const decId = `${label.replace(/\s+/g, '-').toLowerCase()}-decrease`;
+  const incId = `${label.replace(/\s+/g, '-').toLowerCase()}-increase`;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-text-muted" id={`${decId}-label`}>
+        {label}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          id={decId}
+          aria-label={`${label}, ${value}, button to decrease`}
+          disabled={value === 0}
+          onClick={() => onChange(stepArchToothCount(value, -1))}
+          className="flex h-12 w-12 items-center justify-center rounded-md border border-border text-lg text-silver hover:border-silver/60 disabled:opacity-40"
+        >
+          −
+        </button>
+        <span
+          className="min-w-[2rem] text-center font-display text-xl text-silver-bright"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {value}
+        </span>
+        <button
+          type="button"
+          id={incId}
+          aria-label={`${label}, ${value}, button to increase`}
+          disabled={value === 8}
+          onClick={() => onChange(stepArchToothCount(value, 1))}
+          className="flex h-12 w-12 items-center justify-center rounded-md border border-border text-lg text-silver hover:border-silver/60 disabled:opacity-40"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function QuickOrderFlow({
@@ -127,8 +191,16 @@ export function QuickOrderFlow({
     [deepLink?.preset, deepLink?.style, deepLink?.metal],
   );
 
+  const initialCounts = parsed.setId
+    ? countsForQuickSet(parsed.setId)
+    : { top: 0 as ArchToothCount, bottom: 0 as ArchToothCount };
+
   const [step, setStep] = useState<Step>(parsed.step);
   const [setId, setSetId] = useState<QuickSetId | null>(parsed.setId);
+  const [topCount, setTopCount] = useState<ArchToothCount>(initialCounts.top);
+  const [bottomCount, setBottomCount] = useState<ArchToothCount>(
+    initialCounts.bottom,
+  );
   const [somethingElse, setSomethingElse] = useState(false);
   const [style, setStyle] = useState<QuickStyleId | null>(parsed.style);
   const [metal, setMetal] = useState<MetalId | null>(parsed.metal);
@@ -141,13 +213,25 @@ export function QuickOrderFlow({
   );
 
   const stones = style === 'stones';
-  const needsFinishStep =
-    Boolean(setId && style && metal === 'silver' && !stones && !somethingElse);
+  const hasArchSelection = topCount + bottomCount > 0;
+  const setLabel = labelForCounts(topCount, bottomCount);
+  const needsFinishStep = Boolean(
+    hasArchSelection && style && metal === 'silver' && !stones && !somethingElse,
+  );
+
+  function applyCounts(nextTop: ArchToothCount, nextBottom: ArchToothCount) {
+    setTopCount(nextTop);
+    setBottomCount(nextBottom);
+    setSomethingElse(false);
+    setSetId(matchQuickSetFromCounts(nextTop, nextBottom));
+  }
 
   useEffect(() => {
     if (somethingElse) {
       syncStore({
         setId: null,
+        topCount: 0,
+        bottomCount: 0,
         style: null,
         metal: metal ?? 'silver',
         goldKarat,
@@ -159,9 +243,11 @@ export function QuickOrderFlow({
       });
       return;
     }
-    if (!setId || !style || !metal) return;
+    if (!hasArchSelection || !style || !metal) return;
     syncStore({
       setId,
+      topCount,
+      bottomCount,
       style,
       metal,
       goldKarat,
@@ -172,6 +258,9 @@ export function QuickOrderFlow({
     });
   }, [
     setId,
+    topCount,
+    bottomCount,
+    hasArchSelection,
     style,
     metal,
     goldKarat,
@@ -183,9 +272,11 @@ export function QuickOrderFlow({
   ]);
 
   const estimate =
-    setId && style && metal && !somethingElse
+    hasArchSelection && style && metal && !somethingElse
       ? estimateQuickOrder({
           setId,
+          topCount,
+          bottomCount,
           style,
           metal,
           tier,
@@ -193,8 +284,17 @@ export function QuickOrderFlow({
         })
       : null;
 
+  const customCountPreview = estimateQuickOrder({
+    topCount,
+    bottomCount,
+    style: 'plain',
+    metal: 'silver',
+    tier,
+    appliedSpot,
+  });
+
   const kitSummary =
-    setId &&
+    hasArchSelection &&
     style &&
     metal === 'silver' &&
     !stones &&
@@ -202,6 +302,8 @@ export function QuickOrderFlow({
     !somethingElse
       ? quickOrderKitDepositSummary({
           setId,
+          topCount,
+          bottomCount,
           style,
           metal,
           tier,
@@ -211,7 +313,7 @@ export function QuickOrderFlow({
 
   useEffect(() => {
     if (
-      !setId ||
+      !hasArchSelection ||
       !style ||
       !metal ||
       somethingElse ||
@@ -223,7 +325,7 @@ export function QuickOrderFlow({
       return;
     }
     let cancelled = false;
-    const teeth = buildQuickTeeth(setId, style);
+    const teeth = buildTeethFromCounts(topCount, bottomCount, style);
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
@@ -253,12 +355,23 @@ export function QuickOrderFlow({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [setId, style, metal, goldKarat, somethingElse, stones]);
+  }, [
+    hasArchSelection,
+    topCount,
+    bottomCount,
+    style,
+    metal,
+    goldKarat,
+    somethingElse,
+    stones,
+  ]);
 
   function customize() {
     if (somethingElse) {
       syncStore({
         setId: null,
+        topCount: 0,
+        bottomCount: 0,
         style: null,
         metal: metal ?? 'silver',
         goldKarat,
@@ -268,26 +381,17 @@ export function QuickOrderFlow({
         somethingElse: true,
         notes: otherNotes,
       });
-    } else if (setId && style) {
+    } else if (hasArchSelection) {
       syncStore({
         setId,
-        style,
-        metal: metal ?? 'silver',
-        goldKarat,
-        goldColor,
-        finish,
-        stones,
-        somethingElse: false,
-      });
-    } else if (setId) {
-      syncStore({
-        setId,
+        topCount,
+        bottomCount,
         style: style ?? 'plain',
         metal: metal ?? 'silver',
         goldKarat,
         goldColor,
         finish,
-        stones: false,
+        stones,
         somethingElse: false,
       });
     }
@@ -308,21 +412,36 @@ export function QuickOrderFlow({
       }
       setSomethingElse(false);
       const matchedSet = matchQuickSet(s.teeth);
+      const counts = countsFromTeeth(s.teeth);
       const matchedStyle = s.stones
         ? ('stones' as const)
         : matchQuickStyle(s.teeth);
-      if (matchedSet) setSetId(matchedSet);
+      if (counts) {
+        setTopCount(counts.top);
+        setBottomCount(counts.bottom);
+        setSetId(matchedSet ?? matchQuickSetFromCounts(counts.top, counts.bottom));
+      } else if (matchedSet) {
+        const c = countsForQuickSet(matchedSet);
+        setTopCount(c.top);
+        setBottomCount(c.bottom);
+        setSetId(matchedSet);
+      }
       if (matchedStyle) setStyle(matchedStyle);
       setMetal(s.metal);
       setGoldKarat(s.goldKarat);
       setGoldColor(s.goldColor);
       setFinish(s.silverFinish);
-      if (matchedSet && matchedStyle && s.metal === 'silver' && !s.stones) {
+      const hasSel = Boolean(
+        counts
+          ? counts.top + counts.bottom > 0
+          : matchedSet,
+      );
+      if (hasSel && matchedStyle && s.metal === 'silver' && !s.stones) {
         setStep(4);
-      } else if (matchedSet && matchedStyle && s.metal) {
+      } else if (hasSel && matchedStyle && s.metal) {
         setStep(5);
-      } else if (matchedSet && matchedStyle) setStep(3);
-      else if (matchedSet) setStep(2);
+      } else if (hasSel && matchedStyle) setStep(3);
+      else if (hasSel) setStep(2);
       else setStep(1);
     }
     window.addEventListener('jmcanboy:quick-order-back', onBack);
@@ -365,11 +484,7 @@ export function QuickOrderFlow({
     step === 5 && !needsFinishStep ? 4 : step === 5 ? 5 : Math.min(step, totalSteps);
 
   const styleLabel = QUICK_STYLES.find((s) => s.id === style)?.label;
-  const setLabel = somethingElse
-    ? 'Something else'
-    : setId
-      ? getQuickSet(setId).label
-      : '';
+  const summarySetLabel = somethingElse ? 'Something else' : setLabel;
   const metalLabel =
     metal === 'gold'
       ? `Gold ${goldKarat}k · ${goldColorLabel(goldColor)}`
@@ -403,13 +518,19 @@ export function QuickOrderFlow({
               if (id === 'other') {
                 setSomethingElse(true);
                 setSetId(null);
+                setTopCount(0);
+                setBottomCount(0);
                 setStyle(null);
                 setMetal(null);
                 setStep(5);
                 return;
               }
+              const next = id as QuickSetId;
+              const counts = countsForQuickSet(next);
               setSomethingElse(false);
-              setSetId(id as QuickSetId);
+              setSetId(next);
+              setTopCount(counts.top);
+              setBottomCount(counts.bottom);
               setStyle('plain');
               setStep(2);
             }}
@@ -473,15 +594,63 @@ export function QuickOrderFlow({
               },
             ]}
           />
+
+          <div className="mt-8 space-y-4 rounded-md border border-border p-4">
+            <h3 className="font-display text-base text-silver-bright">Custom count</h3>
+            <p className="text-xs text-steel">
+              Even counts only, centered on the midline — same mapping as the cards above.
+            </p>
+            <CountStepper
+              label="Top teeth"
+              value={topCount}
+              onChange={(n) => applyCounts(n, bottomCount)}
+            />
+            <CountStepper
+              label="Bottom teeth"
+              value={bottomCount}
+              onChange={(n) => applyCounts(topCount, n)}
+            />
+            {hasArchSelection ? (
+              <div className="space-y-1" aria-live="polite">
+                <p className="font-display text-lg text-silver-bright">
+                  {customCountPreview.priced && customCountPreview.totalCents != null
+                    ? formatCents(customCountPreview.totalCents)
+                    : '—'}
+                  <span className="ml-2 text-sm font-normal text-steel">
+                    {setLabel} · plain silver
+                  </span>
+                </p>
+                {customCountPreview.minimumApplied && (
+                  <p className="text-xs text-steel">
+                    Minimum order ${pricing.minimumOrder}.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-steel">Add at least 2 teeth on top or bottom.</p>
+            )}
+            <button
+              type="button"
+              disabled={!hasArchSelection}
+              onClick={() => {
+                setSomethingElse(false);
+                setStyle('plain');
+                setStep(2);
+              }}
+              className="min-h-12 w-full rounded-md bg-silver-bright px-4 py-3 text-sm font-semibold text-bg hover:bg-silver disabled:opacity-40"
+            >
+              Continue with {hasArchSelection ? setLabel : 'custom count'}
+            </button>
+          </div>
         </section>
       )}
 
-      {step === 2 && setId && !somethingElse && (
+      {step === 2 && hasArchSelection && !somethingElse && (
         <section aria-labelledby="quick-style-heading">
           <h2 id="quick-style-heading" className="font-display text-lg text-silver-bright">
             2. Pick a style
           </h2>
-          <p className="mt-1 text-sm text-steel">Set: {getQuickSet(setId).label}</p>
+          <p className="mt-1 text-sm text-steel">Set: {setLabel}</p>
           <RadioGroup
             label="Pick a style"
             value={style}
@@ -527,13 +696,13 @@ export function QuickOrderFlow({
         </section>
       )}
 
-      {step === 3 && setId && style && !somethingElse && (
+      {step === 3 && hasArchSelection && style && !somethingElse && (
         <section aria-labelledby="quick-metal-heading">
           <h2 id="quick-metal-heading" className="font-display text-lg text-silver-bright">
             3. Pick a metal
           </h2>
           <p className="mt-1 text-sm text-steel">
-            {getQuickSet(setId).label} · {styleLabel}
+            {setLabel} · {styleLabel}
           </p>
           <RadioGroup
             label="Pick a metal"
@@ -549,6 +718,8 @@ export function QuickOrderFlow({
                 setMetal('gold');
                 syncStore({
                   setId,
+                  topCount,
+                  bottomCount,
                   style,
                   metal: 'gold',
                   goldKarat,
@@ -564,6 +735,8 @@ export function QuickOrderFlow({
               setMetal(nextMetal);
               syncStore({
                 setId,
+                topCount,
+                bottomCount,
                 style,
                 metal: nextMetal,
                 goldKarat,
@@ -590,6 +763,8 @@ export function QuickOrderFlow({
                   !stones &&
                   estimateQuickOrder({
                     setId,
+                    topCount,
+                    bottomCount,
                     style,
                     metal: 'silver',
                     tier,
@@ -598,6 +773,8 @@ export function QuickOrderFlow({
                     ? formatCents(
                         estimateQuickOrder({
                           setId,
+                          topCount,
+                          bottomCount,
                           style,
                           metal: 'silver',
                           tier,
@@ -617,6 +794,8 @@ export function QuickOrderFlow({
                         {formatCents(
                           estimateQuickOrder({
                             setId,
+                            topCount,
+                            bottomCount,
                             style,
                             metal: 'silver',
                             tier,
@@ -736,13 +915,18 @@ export function QuickOrderFlow({
         </section>
       )}
 
-      {step === 4 && setId && style && metal === 'silver' && !stones && !somethingElse && (
+      {step === 4 &&
+        hasArchSelection &&
+        style &&
+        metal === 'silver' &&
+        !stones &&
+        !somethingElse && (
         <section aria-labelledby="quick-finish-heading">
           <h2 id="quick-finish-heading" className="font-display text-lg text-silver-bright">
             4. Pick a finish
           </h2>
           <p className="mt-1 text-sm text-steel">
-            {getQuickSet(setId).label} · {styleLabel} · Silver
+            {setLabel} · {styleLabel} · Silver
           </p>
           <RadioGroup
             label="Pick a finish"
@@ -814,7 +998,7 @@ export function QuickOrderFlow({
           ) : (
             <div className="space-y-2 text-sm text-text-muted">
               <p>
-                <span className="text-steel">Set:</span> {setLabel}
+                <span className="text-steel">Set:</span> {summarySetLabel}
               </p>
               <p>
                 <span className="text-steel">Style:</span> {styleLabel}

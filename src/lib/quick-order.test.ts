@@ -13,9 +13,12 @@ import {
 import { calculateEstimate, type TeethMap } from './pricing';
 import {
   buildQuickTeeth,
+  buildTeethFromCounts,
+  centeredToothIds,
   emptyTeethMap,
   estimateQuickOrder,
   matchQuickSet,
+  matchQuickSetFromCounts,
   matchQuickStyle,
   parseQuickDeepLink,
   parseQuickMetalParam,
@@ -23,6 +26,7 @@ import {
   parseQuickStyleId,
   quickOrderCheckoutPath,
   quickOrderKitDepositSummary,
+  stepArchToothCount,
   QUICK_SETS,
 } from './quick-order';
 
@@ -295,5 +299,84 @@ describe('matchQuickSet / matchQuickStyle', () => {
     expect(matchQuickStyle(teeth)).toBeNull();
     teeth.U8 = 'plain';
     expect(matchQuickSet(teeth)).toBeNull();
+  });
+});
+
+describe('custom count steppers (centered even counts)', () => {
+  it('maps even counts to the same teeth as preset cards', () => {
+    expect(centeredToothIds('top', 4)).toEqual(['U3', 'U4', 'U5', 'U6']);
+    expect(centeredToothIds('top', 6)).toEqual(['U2', 'U3', 'U4', 'U5', 'U6', 'U7']);
+    expect(centeredToothIds('top', 8)).toEqual([
+      'U1',
+      'U2',
+      'U3',
+      'U4',
+      'U5',
+      'U6',
+      'U7',
+      'U8',
+    ]);
+    expect(centeredToothIds('bottom', 6)).toEqual([
+      'L2',
+      'L3',
+      'L4',
+      'L5',
+      'L6',
+      'L7',
+    ]);
+    expect(buildTeethFromCounts(6, 0, 'plain')).toEqual(buildQuickTeeth('top6', 'plain'));
+    expect(buildTeethFromCounts(4, 0, 'plain')).toEqual(buildQuickTeeth('top4', 'plain'));
+    expect(buildTeethFromCounts(6, 6, 'plain')).toEqual(buildQuickTeeth('6on6', 'plain'));
+    expect(buildTeethFromCounts(8, 8, 'window')).toEqual(buildQuickTeeth('8on8', 'window'));
+    expect(matchQuickSetFromCounts(6, 0)).toBe('top6');
+    expect(matchQuickSetFromCounts(0, 6)).toBe('bottom6');
+    expect(matchQuickSetFromCounts(2, 0)).toBeNull();
+  });
+
+  it('custom count prices match preset / builder estimate', () => {
+    const viaCounts = estimateQuickOrder({
+      topCount: 6,
+      bottomCount: 0,
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    const viaPreset = estimateQuickOrder({
+      setId: 'top6',
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    const viaBuilder = calculateEstimate({
+      arch: 'top',
+      teeth: buildTeethFromCounts(6, 0, 'plain'),
+      fulfillment: 'local_impression',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'silver',
+    });
+    expect(viaCounts.totalCents).toBe(viaPreset.totalCents);
+    expect(viaCounts.totalCents).toBe(viaBuilder.totalCents);
+  });
+
+  it('cannot go below 0 or above 8; odd numbers are impossible', () => {
+    expect(stepArchToothCount(0, -1)).toBe(0);
+    expect(stepArchToothCount(8, 1)).toBe(8);
+    expect(stepArchToothCount(0, 1)).toBe(2);
+    expect(stepArchToothCount(2, 1)).toBe(4);
+    expect(stepArchToothCount(6, -1)).toBe(4);
+    let n = stepArchToothCount(0, 1);
+    const seen = new Set<number>([0, n]);
+    for (let i = 0; i < 10; i++) {
+      n = stepArchToothCount(n, 1);
+      seen.add(n);
+    }
+    for (const v of seen) {
+      expect(v % 2).toBe(0);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(8);
+    }
   });
 });

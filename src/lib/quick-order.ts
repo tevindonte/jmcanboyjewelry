@@ -149,22 +149,149 @@ export function emptyTeethMap(): TeethMap {
   return map;
 }
 
+/** Even counts only — centered on the midline (same rule as Top 4 / Top 6 / Top 8). */
+export const ARCH_TOOTH_COUNTS = [0, 2, 4, 6, 8] as const;
+export type ArchToothCount = (typeof ARCH_TOOTH_COUNTS)[number];
+
+export function isArchToothCount(n: number): n is ArchToothCount {
+  return (ARCH_TOOTH_COUNTS as readonly number[]).includes(n);
+}
+
+/** Step ±2 via index; clamps at 0 and 8. Odd steps are impossible. */
+export function stepArchToothCount(
+  current: ArchToothCount,
+  delta: -1 | 1,
+): ArchToothCount {
+  const idx = ARCH_TOOTH_COUNTS.indexOf(current);
+  const next = idx + delta;
+  if (next < 0 || next >= ARCH_TOOTH_COUNTS.length) return current;
+  return ARCH_TOOTH_COUNTS[next]!;
+}
+
+/**
+ * Midline-centered tooth IDs for an arch.
+ * Top 2 → U4–U5, Top 4 → U3–U6, Top 6 → U2–U7, Top 8 → U1–U8 (same for L*).
+ */
+export function centeredToothIds(
+  arch: 'top' | 'bottom',
+  count: ArchToothCount,
+): ToothId[] {
+  if (count === 0) return [];
+  const prefix = arch === 'top' ? 'U' : 'L';
+  const start = (8 - count) / 2 + 1;
+  return Array.from({ length: count }, (_, i) => {
+    const n = (start + i) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+    return `${prefix}${n}` as ToothId;
+  });
+}
+
+export function archFromCounts(
+  top: ArchToothCount,
+  bottom: ArchToothCount,
+): ArchChoice {
+  if (top > 0 && bottom > 0) return 'both';
+  if (bottom > 0) return 'bottom';
+  return 'top';
+}
+
+export function countsForQuickSet(setId: QuickSetId): {
+  top: ArchToothCount;
+  bottom: ArchToothCount;
+} {
+  const def = getQuickSet(setId);
+  const top = def.ids.filter((id) => id.startsWith('U')).length;
+  const bottom = def.ids.filter((id) => id.startsWith('L')).length;
+  return {
+    top: isArchToothCount(top) ? top : 0,
+    bottom: isArchToothCount(bottom) ? bottom : 0,
+  };
+}
+
+export function matchQuickSetFromCounts(
+  top: ArchToothCount,
+  bottom: ArchToothCount,
+): QuickSetId | null {
+  const ids = [
+    ...centeredToothIds('top', top),
+    ...centeredToothIds('bottom', bottom),
+  ].sort();
+  for (const set of QUICK_SETS) {
+    const setIds = [...set.ids].sort();
+    if (
+      ids.length === setIds.length &&
+      ids.every((id, i) => id === setIds[i])
+    ) {
+      return set.id;
+    }
+  }
+  return null;
+}
+
+export function labelForCounts(top: ArchToothCount, bottom: ArchToothCount): string {
+  const matched = matchQuickSetFromCounts(top, bottom);
+  if (matched) return getQuickSet(matched).label;
+  if (top > 0 && bottom > 0) return `${top} on ${bottom}`;
+  if (top > 0) return `Top ${top}`;
+  if (bottom > 0) return `Bottom ${bottom}`;
+  return 'Custom';
+}
+
+/** Infer even centered counts from a teeth map (null if not a centered even selection). */
+export function countsFromTeeth(teeth: TeethMap): {
+  top: ArchToothCount;
+  bottom: ArchToothCount;
+} | null {
+  const selected = (prefix: 'U' | 'L') =>
+    Object.entries(teeth)
+      .filter(([id, s]) => id.startsWith(prefix) && s && s !== 'none')
+      .map(([id]) => id)
+      .sort();
+  const topSel = selected('U');
+  const bottomSel = selected('L');
+  let top: ArchToothCount | null = null;
+  let bottom: ArchToothCount | null = null;
+  for (const n of ARCH_TOOTH_COUNTS) {
+    const ids = centeredToothIds('top', n).map(String).sort();
+    if (
+      topSel.length === ids.length &&
+      topSel.every((id, i) => id === ids[i])
+    ) {
+      top = n;
+    }
+    const lids = centeredToothIds('bottom', n).map(String).sort();
+    if (
+      bottomSel.length === lids.length &&
+      bottomSel.every((id, i) => id === lids[i])
+    ) {
+      bottom = n;
+    }
+  }
+  if (top == null || bottom == null) return null;
+  return { top, bottom };
+}
+
 /** Tooth style applied to the set (stones uses plain caps underneath). */
 export function toothStyleForQuickStyle(style: QuickStyleId): ToothStyle {
   if (style === 'stones') return 'plain';
   return style;
 }
 
-/** Build the same teeth map the builder would have for this set + style. */
-export function buildQuickTeeth(setId: QuickSetId, style: QuickStyleId): TeethMap {
-  const def = QUICK_SETS.find((s) => s.id === setId);
-  if (!def) return emptyTeethMap();
+export function buildTeethFromCounts(
+  top: ArchToothCount,
+  bottom: ArchToothCount,
+  style: QuickStyleId,
+): TeethMap {
   const teeth = emptyTeethMap();
   const toothStyle = toothStyleForQuickStyle(style);
-  for (const id of def.ids) {
-    teeth[id] = toothStyle;
-  }
+  for (const id of centeredToothIds('top', top)) teeth[id] = toothStyle;
+  for (const id of centeredToothIds('bottom', bottom)) teeth[id] = toothStyle;
   return teeth;
+}
+
+/** Build the same teeth map the builder would have for this set + style. */
+export function buildQuickTeeth(setId: QuickSetId, style: QuickStyleId): TeethMap {
+  const { top, bottom } = countsForQuickSet(setId);
+  return buildTeethFromCounts(top, bottom, style);
 }
 
 export function getQuickSet(setId: QuickSetId): QuickSetDef {
@@ -291,7 +418,9 @@ export function quickOrderCheckoutPath(opts: {
 }
 
 export function estimateQuickOrder(opts: {
-  setId: QuickSetId;
+  setId?: QuickSetId | null;
+  topCount?: ArchToothCount;
+  bottomCount?: ArchToothCount;
   style: QuickStyleId;
   metal: MetalId;
   tier: OrderTier;
@@ -299,13 +428,23 @@ export function estimateQuickOrder(opts: {
   /** Default local_impression (no kit). Use kit_mail for deposit summary. */
   fulfillment?: 'local_impression' | 'kit_mail' | 'dentist_scan';
 }): EstimateResult {
-  const def = getQuickSet(opts.setId);
-  const teeth = buildQuickTeeth(opts.setId, opts.style);
+  let arch: ArchChoice;
+  let teeth: TeethMap;
+  if (opts.setId) {
+    const def = getQuickSet(opts.setId);
+    arch = def.arch;
+    teeth = buildQuickTeeth(opts.setId, opts.style);
+  } else {
+    const top = opts.topCount ?? 0;
+    const bottom = opts.bottomCount ?? 0;
+    arch = archFromCounts(top, bottom);
+    teeth = buildTeethFromCounts(top, bottom, opts.style);
+  }
   // Stones are upon request — use plating path so estimate stays quote-only.
   const metalForEstimate =
     opts.style === 'stones' ? 'plating' : opts.metal;
   return calculateEstimate({
-    arch: def.arch,
+    arch,
     teeth,
     fulfillment: opts.fulfillment ?? 'local_impression',
     tier: opts.tier,
@@ -319,7 +458,9 @@ export function estimateQuickOrder(opts: {
  * Example Top 6 plain silver: grill $300, due today $185, rest $150.
  */
 export function quickOrderKitDepositSummary(opts: {
-  setId: QuickSetId;
+  setId?: QuickSetId | null;
+  topCount?: ArchToothCount;
+  bottomCount?: ArchToothCount;
   style: QuickStyleId;
   metal: MetalId;
   tier: OrderTier;

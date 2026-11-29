@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { formatCents } from '@/lib/pricing';
 import { siteConfig } from '@/lib/site.config';
 import { formatScanLimit } from '@/lib/scans';
+import {
+  trayConfig,
+  trayMeasurementGuide,
+} from '@/lib/tray.config';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
 
 type ScanInfo = {
@@ -72,7 +76,9 @@ export function OrderClient({ token }: { token: string }) {
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [postal, setPostal] = useState('');
-  const [traySize, setTraySize] = useState<'large' | 'medium'>('large');
+  const [traySize, setTraySize] = useState<'large' | 'medium'>(
+    trayConfig.defaultSize,
+  );
 
   async function load() {
     const res = await fetch(`/api/orders/${token}`);
@@ -239,6 +245,7 @@ export function OrderClient({ token }: { token: string }) {
     order.status === 'final_photos_sent' || order.status === 'casting';
 
   const acceptScan = siteConfig.dentistScan.extensions.map((e) => `.${e}`).join(',');
+  const trayGuide = trayMeasurementGuide();
 
   return (
     <div className="space-y-6">
@@ -328,7 +335,11 @@ export function OrderClient({ token }: { token: string }) {
             />
           </label>
           <fieldset className="space-y-2">
-            <legend className="text-sm text-text-muted">Tray size</legend>
+            <legend className="text-sm text-text-muted">
+              Tray size <span className="text-steel">(required)</span>
+            </legend>
+            <p className="text-xs text-steel">{trayConfig.helperText}</p>
+            {trayGuide && <p className="text-xs text-steel">{trayGuide}</p>}
             <label className="flex min-h-11 items-center gap-2 text-sm text-text-muted">
               <input
                 type="radio"
@@ -337,16 +348,17 @@ export function OrderClient({ token }: { token: string }) {
                 checked={traySize === 'large'}
                 onChange={() => setTraySize('large')}
               />
-              Large (most adults, default)
+              {trayConfig.labels.large}
             </label>
             <label className="flex min-h-11 items-center gap-2 text-sm text-text-muted">
               <input
                 type="radio"
                 name="tray_size"
+                required
                 checked={traySize === 'medium'}
                 onChange={() => setTraySize('medium')}
               />
-              Medium (smaller mouths)
+              {trayConfig.labels.medium}
             </label>
           </fieldset>
           <button

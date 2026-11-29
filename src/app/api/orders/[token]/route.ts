@@ -92,7 +92,10 @@ const patchSchema = z.object({
       state: z.string().min(2).max(40),
       postal_code: z.string().min(3).max(20),
       country: z.string().length(2).default('US'),
-      tray_size: z.enum(['large', 'medium']),
+      /** Required — Large (default) or Medium (smaller mouth). */
+      tray_size: z.enum(['large', 'medium'], {
+        error: 'Choose a tray size.',
+      }),
     })
     .optional(),
 });

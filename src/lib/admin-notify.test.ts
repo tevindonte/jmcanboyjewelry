@@ -111,7 +111,7 @@ describe('admin-notify', () => {
   });
 
   it('traySizeLabel covers large and medium', () => {
-    expect(traySizeLabel('large')).toContain('Large');
-    expect(traySizeLabel('medium')).toContain('Medium');
+    expect(traySizeLabel('large')).toBe('Large (default)');
+    expect(traySizeLabel('medium')).toBe('Medium (smaller mouth)');
   });
 });

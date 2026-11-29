@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { createDoc, getDoc, col } from '@/lib/db';
 import { siteConfig } from '@/lib/site.config';
+import { traySizeChoiceLabel } from '@/lib/tray.config';
 
 export type AdminNotifyEvent =
   | 'quote_request'
@@ -205,7 +206,5 @@ export function parseShippingAddressJson(raw: unknown): ShippingAddress | null {
 }
 
 export function traySizeLabel(size: 'large' | 'medium' | undefined): string {
-  if (size === 'medium') return 'Medium (smaller mouths)';
-  if (size === 'large') return 'Large (most adults, default)';
-  return 'not set';
+  return traySizeChoiceLabel(size);
 }

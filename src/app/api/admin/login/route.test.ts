@@ -117,8 +117,8 @@ describe('POST /api/admin/login rate limits', () => {
       const res = await POST(
         loginRequest({
           email: 'admin@example.com',
-          // Cloudflare+Render: visitor is second-from-right
-          forwardedFor: `spoofed, 198.51.100.${i}, 104.16.0.${i}`,
+          // Distinct visitor IPs (3-hop XFF) so only the email bucket trips
+          forwardedFor: `spoofed, 198.51.100.${i}, 104.16.0.${i}, 10.0.0.${i}`,
         }),
       );
       // Unauthorized or invalid credentials still consume the email bucket

@@ -13,6 +13,7 @@ import {
 import {
   normalizeMetalId,
   isQuoteOnlyMetal,
+  isFoundingDiscountActive,
   pricing,
   type ArchChoice,
 } from '@/lib/pricing.config';
@@ -64,7 +65,14 @@ export default async function CheckoutPage({
   }
 
   const custom = parseCustomJson(design.custom_json);
-  if (custom?.enabled || isQuoteOnlyMetal(metal) || estimate.quoteOnly) {
+  if (
+    custom?.enabled ||
+    custom?.somethingElse ||
+    custom?.stones ||
+    (custom?.finish && custom.finish !== 'polished') ||
+    isQuoteOnlyMetal(metal) ||
+    estimate.quoteOnly
+  ) {
     redirect('/build?notice=pick-design');
   }
 
@@ -97,7 +105,11 @@ export default async function CheckoutPage({
         <div className="mt-8">
           <CheckoutForm
             designId={sp.design}
-            foundingAvailable={founding.remaining > 0 && tier === 'founding'}
+            foundingAvailable={
+              founding.remaining > 0 &&
+              tier === 'founding' &&
+              isFoundingDiscountActive()
+            }
             depositWithoutKitCents={depositWithoutKitCents}
             prefillEmail={prefillEmail}
             minimumHint={minimumHint}

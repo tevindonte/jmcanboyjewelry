@@ -4,7 +4,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { HeroGrill } from '@/components/HeroGrill';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { siteConfig } from '@/lib/site.config';
-import { pricing } from '@/lib/pricing.config';
+import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
 
 const STEPS = [
   { title: 'Impression', body: 'Mail kit or in-person in Westchester.' },
@@ -56,6 +56,14 @@ const FAQ = [
     q: 'What if the impression or piece has a problem?',
     a: `If your impression is unusable, we'll tell you why and send one replacement kit with no second kit fee (extra replacement kits are $${pricing.kitFee} each). If a finished sterling silver piece doesn't fit because of our work, we'll adjust or remake it once at no charge. If the problem is from an unusable or rushed impression, a remake is quoted separately. Gold and platinum remakes are not free unless your quote says so. Email ${siteConfig.contactEmail} on your order.`,
   },
+  ...(isFoundingDiscountActive()
+    ? [
+        {
+          q: 'Is there an early-client discount?',
+          a: `Yes — a limited early-client discount (${pricing.founding.discountPercent}% off) while founding slots remain. It requires consent to film and post your impression, fit, and results. Details are on the Terms page and at checkout.`,
+        },
+      ]
+    : []),
 ];
 
 export default async function HomePage() {

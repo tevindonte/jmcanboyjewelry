@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import type { GoldColor, SilverFinishId } from '@/lib/custom-request';
 import type { ArchChoice, MetalId, ToothStyle } from '@/lib/pricing.config';
 import type { TeethMap, ToothId } from '@/lib/pricing';
 import { toothIdsForArch } from '@/lib/pricing';
@@ -38,6 +39,12 @@ type BuilderState = {
   metal: MetalId;
   /** Karat when metal is gold. Default 10. Ignored for other metals. */
   goldKarat: GoldKarat;
+  /** Gold color when metal is gold. Default yellow. */
+  goldColor: GoldColor;
+  /** Silver surface finish. Default polished. */
+  silverFinish: SilverFinishId;
+  /** Stones requested (quote-only). */
+  stones: boolean;
   teeth: TeethMap;
   selected: ToothId[];
   hovered: ToothId | null;
@@ -50,6 +57,9 @@ type BuilderState = {
   setArch: (arch: ArchChoice) => void;
   setMetal: (metal: MetalId) => void;
   setGoldKarat: (karat: GoldKarat) => void;
+  setGoldColor: (color: GoldColor) => void;
+  setSilverFinish: (finish: SilverFinishId) => void;
+  setStones: (on: boolean) => void;
   setCustomRequest: (on: boolean) => void;
   setCustomNotes: (notes: string) => void;
   setCustomReferenceUrl: (url: string) => void;
@@ -92,6 +102,9 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   arch: 'top',
   metal: 'silver',
   goldKarat: 10,
+  goldColor: 'yellow',
+  silverFinish: 'polished',
+  stones: false,
   teeth: emptyTeeth(),
   selected: [],
   hovered: null,
@@ -105,6 +118,12 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
   setMetal: (metal) => set({ metal }),
 
   setGoldKarat: (goldKarat) => set({ goldKarat }),
+
+  setGoldColor: (goldColor) => set({ goldColor }),
+
+  setSilverFinish: (silverFinish) => set({ silverFinish }),
+
+  setStones: (stones) => set({ stones }),
 
   setCustomRequest: (on) => set({ customRequest: on }),
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pricing } from '@/lib/pricing.config';
+import { withFoundingDiscountEnabled } from '@/lib/founding-test-utils';
 import { calculateEstimate, unitPriceUsd, type TeethMap } from '@/lib/pricing';
 
 const spot = pricing.metal.spotReference;
@@ -52,54 +53,60 @@ describe('checkout deposit vs price snapshot', () => {
   });
 
   it('founding Top 6 plain with kit: grill 255, deposit 162.50, balance 127.50, total 290', () => {
-    const result = calculateEstimate({
-      arch: 'top',
-      teeth: top6Plain,
-      fulfillment: 'kit_mail',
-      tier: 'founding',
-      appliedSpot: spot,
-      metal: 'silver',
+    withFoundingDiscountEnabled(() => {
+      const result = calculateEstimate({
+        arch: 'top',
+        teeth: top6Plain,
+        fulfillment: 'kit_mail',
+        tier: 'founding',
+        appliedSpot: spot,
+        metal: 'silver',
+      });
+      expectDepositMatchesSnapshot(result);
+      expect(result.afterDiscountCents).toBe(25500);
+      expect(result.kitFeeCents).toBe(3500);
+      expect(result.totalCents).toBe(29000);
+      expect(result.depositCents).toBe(16250);
+      expect(result.balanceCents).toBe(12750);
     });
-    expectDepositMatchesSnapshot(result);
-    expect(result.afterDiscountCents).toBe(25500);
-    expect(result.kitFeeCents).toBe(3500);
-    expect(result.totalCents).toBe(29000);
-    expect(result.depositCents).toBe(16250);
-    expect(result.balanceCents).toBe(12750);
   });
 
   it('founding-discount order without kit', () => {
-    const result = calculateEstimate({
-      arch: 'top',
-      teeth: top6Plain,
-      fulfillment: 'local_impression',
-      tier: 'founding',
-      appliedSpot: spot,
-      metal: 'silver',
+    withFoundingDiscountEnabled(() => {
+      const result = calculateEstimate({
+        arch: 'top',
+        teeth: top6Plain,
+        fulfillment: 'local_impression',
+        tier: 'founding',
+        appliedSpot: spot,
+        metal: 'silver',
+      });
+      expectDepositMatchesSnapshot(result);
+      expect(result.foundingDiscountCents).toBeGreaterThan(0);
+      expect(result.priceSnapshot?.tier).toBe('founding');
+      expect(result.priceSnapshot?.foundingDiscountPercent).toBe(15);
+      // 6×50 = 300 − 15% = 255 → deposit 50% = 127.50
+      expect(result.totalCents).toBe(25500);
+      expect(result.depositCents).toBe(12750);
     });
-    expectDepositMatchesSnapshot(result);
-    expect(result.foundingDiscountCents).toBeGreaterThan(0);
-    expect(result.priceSnapshot?.tier).toBe('founding');
-    expect(result.priceSnapshot?.foundingDiscountPercent).toBe(15);
-    // 6×50 = 300 − 15% = 255 → deposit 50% = 127.50
-    expect(result.totalCents).toBe(25500);
-    expect(result.depositCents).toBe(12750);
   });
 
   it('minimum-order case', () => {
-    const result = calculateEstimate({
-      arch: 'top',
-      teeth: { U4: 'window' },
-      fulfillment: 'local_impression',
-      tier: 'founding',
-      appliedSpot: spot,
-      metal: 'silver',
+    withFoundingDiscountEnabled(() => {
+      const result = calculateEstimate({
+        arch: 'top',
+        teeth: { U4: 'window' },
+        fulfillment: 'local_impression',
+        tier: 'founding',
+        appliedSpot: spot,
+        metal: 'silver',
+      });
+      expectDepositMatchesSnapshot(result);
+      expect(result.minimumApplied).toBe(true);
+      expect(result.afterDiscountCents).toBe(15000);
+      expect(result.depositCents).toBe(7500);
+      expect(result.priceSnapshot?.minimumOrderUsd).toBe(150);
     });
-    expectDepositMatchesSnapshot(result);
-    expect(result.minimumApplied).toBe(true);
-    expect(result.afterDiscountCents).toBe(15000);
-    expect(result.depositCents).toBe(7500);
-    expect(result.priceSnapshot?.minimumOrderUsd).toBe(150);
   });
 
   it('scan-upload path omits kit fee from deposit', () => {

@@ -25,6 +25,9 @@ export type FinalQuoteSnapshot = {
   inputs: FinalQuoteInputs;
 };
 
+export type GoldColor = 'yellow' | 'white' | 'rose';
+export type SilverFinishId = 'polished' | 'black' | 'gold_plated';
+
 export type CustomRequestPayload = {
   enabled: boolean;
   notes: string;
@@ -35,6 +38,14 @@ export type CustomRequestPayload = {
   ballpark?: BallparkSnapshot;
   /** Admin-saved final quote (price + inputs). */
   finalQuote?: FinalQuoteSnapshot;
+  /** Gold color when metal is gold. */
+  goldColor?: GoldColor;
+  /** Silver surface finish (polished / black / gold plated). */
+  finish?: SilverFinishId;
+  /** Stones requested (upon request — quote only). */
+  stones?: boolean;
+  /** Quick-order “Something else” path. */
+  somethingElse?: boolean;
 };
 
 function parseBallpark(raw: unknown): BallparkSnapshot | undefined {
@@ -99,6 +110,16 @@ function parseFinalQuote(raw: unknown): FinalQuoteSnapshot | undefined {
   };
 }
 
+function parseGoldColor(raw: unknown): GoldColor | undefined {
+  if (raw === 'yellow' || raw === 'white' || raw === 'rose') return raw;
+  return undefined;
+}
+
+function parseFinish(raw: unknown): SilverFinishId | undefined {
+  if (raw === 'polished' || raw === 'black' || raw === 'gold_plated') return raw;
+  return undefined;
+}
+
 export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
   if (raw == null || raw === '') return null;
   try {
@@ -114,13 +135,21 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       typeof parsed.contactHandle === 'string' ? parsed.contactHandle.trim() : '';
     const ballpark = parseBallpark(parsed.ballpark);
     const finalQuote = parseFinalQuote(parsed.finalQuote);
+    const goldColor = parseGoldColor(parsed.goldColor);
+    const finish = parseFinish(parsed.finish);
+    const stones = parsed.stones === true ? true : undefined;
+    const somethingElse = parsed.somethingElse === true ? true : undefined;
     if (
       !enabled &&
       !notes &&
       !referenceUrl &&
       !contactHandle &&
       !ballpark &&
-      !finalQuote
+      !finalQuote &&
+      !goldColor &&
+      !finish &&
+      !stones &&
+      !somethingElse
     ) {
       return null;
     }
@@ -131,6 +160,10 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       ...(contactHandle ? { contactHandle } : {}),
       ...(ballpark ? { ballpark } : {}),
       ...(finalQuote ? { finalQuote } : {}),
+      ...(goldColor ? { goldColor } : {}),
+      ...(finish ? { finish } : {}),
+      ...(stones ? { stones } : {}),
+      ...(somethingElse ? { somethingElse } : {}),
     };
   } catch {
     return null;
@@ -146,6 +179,10 @@ export function serializeCustomJson(payload: CustomRequestPayload): string {
     ...(contactHandle ? { contactHandle } : {}),
     ...(payload.ballpark ? { ballpark: payload.ballpark } : {}),
     ...(payload.finalQuote ? { finalQuote: payload.finalQuote } : {}),
+    ...(payload.goldColor ? { goldColor: payload.goldColor } : {}),
+    ...(payload.finish ? { finish: payload.finish } : {}),
+    ...(payload.stones ? { stones: true } : {}),
+    ...(payload.somethingElse ? { somethingElse: true } : {}),
   });
 }
 
@@ -157,4 +194,16 @@ export function formatBallparkRange(low: number, high: number): string {
       maximumFractionDigits: 0,
     });
   return `${fmt(low)} to ${fmt(high)}`;
+}
+
+export function finishLabel(finish: SilverFinishId): string {
+  if (finish === 'black') return 'Black finish';
+  if (finish === 'gold_plated') return 'Gold plated';
+  return 'Polished';
+}
+
+export function goldColorLabel(color: GoldColor): string {
+  if (color === 'white') return 'White';
+  if (color === 'rose') return 'Rose';
+  return 'Yellow';
 }

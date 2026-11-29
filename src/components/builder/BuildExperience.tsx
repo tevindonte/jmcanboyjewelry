@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { BuilderShell } from '@/components/builder/BuilderShell';
 import { QuickOrderFlow } from '@/components/builder/QuickOrderFlow';
+import { isFoundingDiscountActive } from '@/lib/pricing.config';
 import { siteConfig, type SiteMode } from '@/lib/site.config';
 
 type Props = {
@@ -25,7 +26,8 @@ export function BuildExperience({
   deepLink,
 }: Props) {
   const [mode, setMode] = useState<'quick' | 'builder'>('quick');
-  const tier = foundingRemaining > 0 ? 'founding' : 'standard';
+  const tier =
+    foundingRemaining > 0 && isFoundingDiscountActive() ? 'founding' : 'standard';
 
   return (
     <div>

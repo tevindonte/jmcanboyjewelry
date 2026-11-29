@@ -42,7 +42,8 @@ export async function POST(request: Request) {
   });
 
   const toothCount = estimate.selectedToothCount;
-  if (!customRequest && toothCount === 0) {
+  const somethingElseEarly = Boolean(parsed.data.somethingElse) || customRequest;
+  if (!somethingElseEarly && toothCount === 0) {
     return NextResponse.json(
       { error: 'Select at least one tooth before saving.' },
       { status: 400 },
@@ -58,8 +59,15 @@ export async function POST(request: Request) {
           goldKarat: parsed.data.goldKarat ?? 10,
         })
       : null;
+  const stones = Boolean(parsed.data.stones);
+  const somethingElse = Boolean(parsed.data.somethingElse) || customRequest;
+  const finish = parsed.data.finish;
+  const goldColor = parsed.data.goldColor;
+  const finishBlocksDeposit =
+    metal === 'silver' && finish != null && finish !== 'polished';
+
   const custom_json = serializeCustomJson({
-    enabled: customRequest,
+    enabled: customRequest || somethingElse,
     notes: parsed.data.customNotes ?? '',
     referenceUrl: parsed.data.customReferenceUrl ?? '',
     contactHandle: quoteContact,
@@ -73,9 +81,19 @@ export async function POST(request: Request) {
           },
         }
       : {}),
+    ...(metal === 'gold' && goldColor ? { goldColor } : {}),
+    ...(metal === 'silver' && finish ? { finish } : {}),
+    ...(stones ? { stones: true } : {}),
+    ...(somethingElse ? { somethingElse: true } : {}),
   });
 
-  const quoteOnly = customRequest || isQuoteOnlyMetal(metal) || estimate.quoteOnly;
+  const quoteOnly =
+    customRequest ||
+    somethingElse ||
+    stones ||
+    finishBlocksDeposit ||
+    isQuoteOnlyMetal(metal) ||
+    estimate.quoteOnly;
   const metalLabel =
     ballpark?.metal === 'gold10k'
       ? 'gold 10k'
@@ -111,12 +129,16 @@ export async function POST(request: Request) {
             `Customer email: ${parsed.data.email.toLowerCase()}`,
             quoteContact ? `TikTok / phone: ${quoteContact}` : 'TikTok / phone: (none)',
             `Metal: ${metalLabel}`,
+            metal === 'gold' && goldColor ? `Gold color: ${goldColor}` : '',
+            finish ? `Finish: ${finish}` : '',
+            stones ? 'Stones: yes (upon request)' : '',
+            somethingElse ? 'Something else: yes' : '',
             ballpark
               ? `Ballpark shown: ${formatBallparkRange(ballpark.low, ballpark.high)} (${ballpark.metal}, config ${ballpark.configVersion})`
               : 'Ballpark shown: (none)',
             `Arch: ${parsed.data.arch}`,
             `Teeth: ${teethEntries.length ? teethEntries.join(', ') : '(custom / none listed)'}`,
-            customRequest
+            customRequest || somethingElse
               ? `Custom notes: ${(parsed.data.customNotes ?? '').trim() || '(none)'}`
               : 'Custom notes: (n/a)',
             parsed.data.customReferenceUrl

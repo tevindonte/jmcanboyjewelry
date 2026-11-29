@@ -20,6 +20,9 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
   const arch = useBuilderStore((s) => s.arch);
   const metal = useBuilderStore((s) => s.metal);
   const goldKarat = useBuilderStore((s) => s.goldKarat);
+  const goldColor = useBuilderStore((s) => s.goldColor);
+  const silverFinish = useBuilderStore((s) => s.silverFinish);
+  const stones = useBuilderStore((s) => s.stones);
   const teeth = useBuilderStore((s) => s.teeth);
   const customRequest = useBuilderStore((s) => s.customRequest);
   const customNotes = useBuilderStore((s) => s.customNotes);
@@ -36,7 +39,12 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
   const errorRef = useRef<HTMLParagraphElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
-  const quoteOnly = customRequest || isQuoteOnlyMetal(metal);
+  const finishBlocksDeposit = metal === 'silver' && silverFinish !== 'polished';
+  const quoteOnly =
+    customRequest ||
+    stones ||
+    finishBlocksDeposit ||
+    isQuoteOnlyMetal(metal);
   const accepting = siteMode === 'preorder' || siteMode === 'waitlist';
 
   useEffect(() => {
@@ -55,6 +63,10 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
         teeth,
         metal,
         goldKarat: metal === 'gold' ? goldKarat : 10,
+        goldColor: metal === 'gold' ? goldColor : undefined,
+        finish: metal === 'silver' ? silverFinish : undefined,
+        stones,
+        somethingElse: customRequest,
         customRequest,
         customNotes,
         customReferenceUrl,

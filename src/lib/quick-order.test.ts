@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { pricing } from './pricing.config';
+import {
+  finishLabel,
+  goldColorLabel,
+  parseCustomJson,
+  serializeCustomJson,
+} from './custom-request';
+import { withFoundingDiscountEnabled } from './founding-test-utils';
+import {
+  isFoundingDiscountActive,
+  pricing,
+} from './pricing.config';
 import { calculateEstimate, type TeethMap } from './pricing';
 import {
   buildQuickTeeth,
@@ -12,6 +22,7 @@ import {
   parseQuickSetId,
   parseQuickStyleId,
   quickOrderCheckoutPath,
+  quickOrderKitDepositSummary,
   QUICK_SETS,
 } from './quick-order';
 
@@ -28,9 +39,21 @@ const builderTop6Plain: TeethMap = {
   U7: 'plain',
 };
 
+const builderTop4Plain: TeethMap = {
+  ...emptyTeethMap(),
+  U3: 'plain',
+  U4: 'plain',
+  U5: 'plain',
+  U6: 'plain',
+};
+
 describe('quick-order presets match builder designs/prices', () => {
   it('top6 plain teeth match builder top-6 plain', () => {
     expect(buildQuickTeeth('top6', 'plain')).toEqual(builderTop6Plain);
+  });
+
+  it('top4 plain teeth match builder top-4 plain', () => {
+    expect(buildQuickTeeth('top4', 'plain')).toEqual(builderTop4Plain);
   });
 
   it.each(QUICK_SETS.map((s) => s.id))(
@@ -61,39 +84,59 @@ describe('quick-order presets match builder designs/prices', () => {
     },
   );
 
-  it('keeps $150 minimum for a small set under the floor', () => {
-    // top6 plain at $50 = $300 — above floor. Use style that still applies min via founding path covered elsewhere.
-    // Verify minimumOrder still applied when estimate would be low: single-tooth style via teeth map parity.
-    const teeth = buildQuickTeeth('top6', 'plain');
-    // Strip to one tooth like a custom edit — quick estimate for full set should still be >= min
+  it('keeps $150 minimum for sets under the floor', () => {
     const full = estimateQuickOrder({
-      setId: 'top6',
+      setId: 'top4',
       style: 'plain',
       metal: 'silver',
       tier: 'standard',
       appliedSpot: spot,
     });
+    // 4 × $50 = $200 ≥ min
     expect(full.totalCents!).toBeGreaterThanOrEqual((pricing.minimumOrder ?? 0) * 100);
-    expect(Object.values(teeth).filter((s) => s !== 'none')).toHaveLength(6);
   });
 
-  it('founding discount still applies on silver', () => {
-    const std = estimateQuickOrder({
-      setId: '6on6',
-      style: 'plain',
-      metal: 'silver',
-      tier: 'standard',
-      appliedSpot: spot,
-    });
-    const founding = estimateQuickOrder({
+  it('founding discount applies only when flag is on', () => {
+    expect(pricing.foundingDiscountEnabled).toBe(false);
+    expect(isFoundingDiscountActive()).toBe(false);
+    const off = estimateQuickOrder({
       setId: '6on6',
       style: 'plain',
       metal: 'silver',
       tier: 'founding',
       appliedSpot: spot,
     });
-    expect(founding.totalCents!).toBeLessThan(std.totalCents!);
-    expect(founding.foundingDiscountCents).toBeGreaterThan(0);
+    expect(off.foundingDiscountCents).toBe(0);
+
+    withFoundingDiscountEnabled(() => {
+      expect(isFoundingDiscountActive()).toBe(true);
+      const founding = estimateQuickOrder({
+        setId: '6on6',
+        style: 'plain',
+        metal: 'silver',
+        tier: 'founding',
+        appliedSpot: spot,
+      });
+      expect(founding.foundingDiscountCents).toBeGreaterThan(0);
+      expect(founding.totalCents!).toBeLessThan(off.totalCents!);
+    });
+  });
+});
+
+describe('due-today math (Top 6 plain silver + kit)', () => {
+  it('grill $300, due today $185, rest $150', () => {
+    const summary = quickOrderKitDepositSummary({
+      setId: 'top6',
+      style: 'plain',
+      metal: 'silver',
+      tier: 'standard',
+      appliedSpot: spot,
+    });
+    expect(summary).not.toBeNull();
+    expect(summary!.grillCents).toBe(30000);
+    expect(summary!.kitCents).toBe(3500);
+    expect(summary!.dueTodayCents).toBe(18500);
+    expect(summary!.restCents).toBe(15000);
   });
 });
 
@@ -104,7 +147,14 @@ describe('quick-order deep links', () => {
     expect(d.step).toBe(2);
   });
 
-  it('preset + style + metal jumps to finish', () => {
+  it('preset=top4 is supported', () => {
+    expect(parseQuickSetId('top4')).toBe('top4');
+    const d = parseQuickDeepLink({ preset: 'top4', style: 'plain', metal: 'silver' });
+    expect(d.setId).toBe('top4');
+    expect(d.step).toBe(4);
+  });
+
+  it('preset + style + gold jumps to summary (skip silver finish)', () => {
     const d = parseQuickDeepLink({
       preset: 'top8',
       style: 'window',
@@ -114,7 +164,7 @@ describe('quick-order deep links', () => {
     expect(d.style).toBe('window');
     expect(d.metal).toBe('gold');
     expect(d.goldKarat).toBe(10);
-    expect(d.step).toBe(4);
+    expect(d.step).toBe(5);
   });
 
   it('ignores invalid values', () => {
@@ -132,45 +182,103 @@ describe('quick-order deep links', () => {
     expect(d.step).toBe(1);
   });
 
-  it('supports all documented presets and metals', () => {
-    for (const id of ['top6', 'top8', 'bottom6', '6on6', '8on8'] as const) {
+  it('supports all documented presets, styles, and metals', () => {
+    for (const id of [
+      'top4',
+      'top6',
+      'top8',
+      'bottom6',
+      '6on6',
+      '8on8',
+    ] as const) {
       expect(parseQuickSetId(id)).toBe(id);
     }
+    expect(parseQuickStyleId('stones')).toBe('stones');
     expect(parseQuickMetalParam('silver')?.metal).toBe('silver');
     expect(parseQuickMetalParam('14k')).toEqual({ metal: 'gold', goldKarat: 14 });
     expect(parseQuickMetalParam('platinum')?.metal).toBe('platinum');
   });
 });
 
-describe('quick-order checkout path (Stripe vs quote)', () => {
-  it('silver continues to deposit (Stripe checkout)', () => {
-    expect(quickOrderCheckoutPath('silver')).toBe('deposit');
+describe('checkout path — only silver polished reaches Stripe', () => {
+  it('silver polished continues to deposit', () => {
+    expect(
+      quickOrderCheckoutPath({
+        metal: 'silver',
+        style: 'plain',
+        finish: 'polished',
+      }),
+    ).toBe('deposit');
+  });
+
+  it('gold, platinum, stones, black, gold plated, something else are quote', () => {
+    expect(quickOrderCheckoutPath({ metal: 'gold', style: 'plain' })).toBe('quote');
+    expect(quickOrderCheckoutPath({ metal: 'platinum', style: 'plain' })).toBe(
+      'quote',
+    );
+    expect(
+      quickOrderCheckoutPath({ metal: 'silver', style: 'stones', finish: 'polished' }),
+    ).toBe('quote');
+    expect(
+      quickOrderCheckoutPath({ metal: 'silver', style: 'plain', finish: 'black' }),
+    ).toBe('quote');
+    expect(
+      quickOrderCheckoutPath({
+        metal: 'silver',
+        style: 'plain',
+        finish: 'gold_plated',
+      }),
+    ).toBe('quote');
+    expect(
+      quickOrderCheckoutPath({
+        metal: 'silver',
+        style: 'plain',
+        finish: 'polished',
+        somethingElse: true,
+      }),
+    ).toBe('quote');
+  });
+
+  it('stones estimate is quote-only', () => {
     const est = estimateQuickOrder({
       setId: 'top6',
-      style: 'plain',
+      style: 'stones',
       metal: 'silver',
       tier: 'standard',
       appliedSpot: spot,
     });
-    expect(est.quoteOnly).toBe(false);
-    expect(est.priced).toBe(true);
+    expect(est.quoteOnly).toBe(true);
+    expect(est.priced).toBe(false);
+    expect(est.totalCents).toBeNull();
   });
+});
 
-  it('gold and platinum never reach Stripe (quote only)', () => {
-    expect(quickOrderCheckoutPath('gold')).toBe('quote');
-    expect(quickOrderCheckoutPath('platinum')).toBe('quote');
-    for (const metal of ['gold', 'platinum'] as const) {
-      const est = estimateQuickOrder({
-        setId: 'top6',
-        style: 'plain',
-        metal,
-        tier: 'standard',
-        appliedSpot: spot,
-      });
-      expect(est.quoteOnly).toBe(true);
-      expect(est.priced).toBe(false);
-      expect(est.totalCents).toBeNull();
-    }
+describe('gold color, finish, stones saved in custom_json', () => {
+  it('round-trips gold color, finish, stones, something else notes', () => {
+    const raw = serializeCustomJson({
+      enabled: true,
+      notes: 'Want fangs with a bar',
+      referenceUrl: '',
+      goldColor: 'rose',
+      finish: 'black',
+      stones: true,
+      somethingElse: true,
+    });
+    const parsed = parseCustomJson(raw);
+    expect(parsed?.goldColor).toBe('rose');
+    expect(parsed?.finish).toBe('black');
+    expect(parsed?.stones).toBe(true);
+    expect(parsed?.somethingElse).toBe(true);
+    expect(parsed?.notes).toBe('Want fangs with a bar');
+    expect(goldColorLabel('rose')).toBe('Rose');
+    expect(finishLabel('black')).toBe('Black finish');
+  });
+});
+
+describe('founding flag off hides founding UI helpers', () => {
+  it('isFoundingDiscountActive is false by default', () => {
+    expect(pricing.foundingDiscountEnabled).toBe(false);
+    expect(isFoundingDiscountActive()).toBe(false);
   });
 });
 

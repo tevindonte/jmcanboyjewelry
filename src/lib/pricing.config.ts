@@ -24,6 +24,12 @@ export const pricing = {
   /** Only these fulfillment paths include the kit fee in the deposit. */
   kitFeeFulfillments: ['kit_mail'] as const,
   depositPercent: 50,
+  /**
+   * Public founding discount master switch. When false: no discount applied,
+   * founding price labels / media consent / early-client FAQ stay hidden.
+   * Keep founding.* config and discount math; flip this to re-enable.
+   */
+  foundingDiscountEnabled: false,
   founding: {
     enabled: true,
     slots: 5,
@@ -115,4 +121,9 @@ export function normalizeMetalId(value: unknown): MetalId {
 export function isQuoteOnlyMetal(metalId: MetalId): boolean {
   const entry = pricing.metals[metalId];
   return Boolean(entry && 'quoteOnly' in entry && entry.quoteOnly);
+}
+
+/** Public founding discount + founding UI. Code paths remain; flag gates them. */
+export function isFoundingDiscountActive(): boolean {
+  return pricing.foundingDiscountEnabled && pricing.founding.enabled;
 }

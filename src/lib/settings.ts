@@ -78,7 +78,11 @@ export async function getFoundingSlotsRemaining(): Promise<{
 
 export async function resolvePublicTier(): Promise<'founding' | 'standard'> {
   const { remaining } = await getFoundingSlotsRemaining();
-  return remaining > 0 && pricing.founding.enabled ? 'founding' : 'standard';
+  return remaining > 0 &&
+    pricing.founding.enabled &&
+    pricing.foundingDiscountEnabled
+    ? 'founding'
+    : 'standard';
 }
 
 export async function getLatestSpot(): Promise<{

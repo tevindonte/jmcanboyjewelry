@@ -28,13 +28,21 @@ export const saveDesignSchema = z
     quoteContact: z.string().max(80).optional().default(''),
     /** Gold karat when metal is gold (builder toggle). Default 10k. */
     goldKarat: z.union([z.literal(10), z.literal(14)]).optional().default(10),
+    /** Gold color when metal is gold. */
+    goldColor: z.enum(['yellow', 'white', 'rose']).optional(),
+    /** Silver surface finish. */
+    finish: z.enum(['polished', 'black', 'gold_plated']).optional(),
+    /** Stones requested (upon request). */
+    stones: z.boolean().optional().default(false),
+    /** Quick-order “Something else” path. */
+    somethingElse: z.boolean().optional().default(false),
     honeypot: z.string().max(0).optional().or(z.literal('')),
   })
   .superRefine((data, ctx) => {
     const toothCount = Object.values(data.teeth).filter(
       (s) => s && s !== 'none',
     ).length;
-    if (data.customRequest) {
+    if (data.customRequest || data.somethingElse) {
       if (!data.customNotes.trim() || data.customNotes.trim().length < 8) {
         ctx.addIssue({
           code: 'custom',

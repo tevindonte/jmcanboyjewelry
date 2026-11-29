@@ -1,7 +1,7 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { siteConfig } from '@/lib/site.config';
-import { pricing } from '@/lib/pricing.config';
+import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
 
 export const metadata = { title: 'Terms' };
 
@@ -79,14 +79,20 @@ export default function TermsPage() {
           says so. Plating and stones are available on request only.
         </p>
 
-        <h2 className="mt-10 font-display text-xl text-silver-bright">Early clients &amp; media</h2>
-        <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          I&apos;m early in production. Expect a fit check and possible small adjustments. If it
-          doesn&apos;t fit, I&apos;ll adjust or remake it per the policy above. Any early-client
-          discount is conditional on agreeing that I may film and post your impression, fit, and
-          results. To revoke consent for <em>future</em> posts, email {siteConfig.contactEmail}.
-          Posts already up may stay.
-        </p>
+        {isFoundingDiscountActive() && (
+          <>
+            <h2 className="mt-10 font-display text-xl text-silver-bright">
+              Early clients &amp; media
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-text-muted">
+              I&apos;m early in production. Expect a fit check and possible small adjustments. If
+              it doesn&apos;t fit, I&apos;ll adjust or remake it per the policy above. Any
+              early-client discount is conditional on agreeing that I may film and post your
+              impression, fit, and results. To revoke consent for <em>future</em> posts, email{' '}
+              {siteConfig.contactEmail}. Posts already up may stay.
+            </p>
+          </>
+        )}
 
         <h2 className="mt-10 font-display text-xl text-silver-bright">Turnaround</h2>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">

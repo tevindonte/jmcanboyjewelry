@@ -62,11 +62,29 @@ export async function POST(request: Request) {
 
   const metal = normalizeMetalId(design.metal);
   const custom = parseCustomJson(design.custom_json);
-  if (custom?.enabled) {
+  if (custom?.enabled || custom?.somethingElse) {
     return NextResponse.json(
       {
         error:
           'Custom requests are quote-only and cannot check out online. We will email a price.',
+      },
+      { status: 400 },
+    );
+  }
+  if (custom?.stones) {
+    return NextResponse.json(
+      {
+        error:
+          'Stones are upon request and cannot check out online. We will email a price.',
+      },
+      { status: 400 },
+    );
+  }
+  if (custom?.finish && custom.finish !== 'polished') {
+    return NextResponse.json(
+      {
+        error:
+          'This finish is upon request and cannot check out online. We will email a price.',
       },
       { status: 400 },
     );

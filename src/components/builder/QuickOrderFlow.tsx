@@ -4,21 +4,32 @@ import { useEffect, useMemo, useState } from 'react';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
 import { SaveDesignPanel } from '@/components/builder/SaveDesignPanel';
 import { useBuilderStore } from '@/store/builder-store';
-import { formatBallparkRange } from '@/lib/custom-request';
+import {
+  finishLabel,
+  formatBallparkRange,
+  goldColorLabel,
+  type GoldColor,
+} from '@/lib/custom-request';
 import { formatCents } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
-import { siteConfig, type SiteMode } from '@/lib/site.config';
+import type { SiteMode } from '@/lib/site.config';
 import {
+  FINISH_WEAR_NOTE,
+  QUICK_FINISHES,
   QUICK_SETS,
   QUICK_STYLES,
   buildQuickTeeth,
+  emptyTeethMap,
   estimateQuickOrder,
   getQuickSet,
   matchQuickSet,
   matchQuickStyle,
   parseQuickDeepLink,
+  quickOrderCheckoutPath,
+  quickOrderKitDepositSummary,
   quickSetAriaLabel,
+  type QuickFinishId,
   type QuickGoldKarat,
   type QuickSetId,
   type QuickStyleId,
@@ -35,6 +46,8 @@ type Props = {
   };
   onCustomize: () => void;
 };
+
+type Step = 1 | 2 | 3 | 4 | 5;
 
 function SetIcon({ count }: { count: number }) {
   const cols = count <= 8 ? count : Math.ceil(count / 2);
@@ -66,14 +79,35 @@ function SetIcon({ count }: { count: number }) {
 }
 
 function syncStore(opts: {
-  setId: QuickSetId;
-  style: QuickStyleId;
+  setId: QuickSetId | null;
+  style: QuickStyleId | null;
   metal: MetalId;
   goldKarat: QuickGoldKarat;
+  goldColor: GoldColor;
+  finish: QuickFinishId;
+  stones: boolean;
+  somethingElse: boolean;
+  notes?: string;
 }) {
+  const store = useBuilderStore.getState();
+  if (opts.somethingElse) {
+    store.loadDesign('both', emptyTeethMap(), opts.metal, opts.goldKarat);
+    store.setCustomRequest(true);
+    store.setStones(false);
+    store.setSilverFinish('polished');
+    store.setGoldColor(opts.goldColor);
+    if (opts.notes != null) store.setCustomNotes(opts.notes);
+    return;
+  }
+  if (!opts.setId || !opts.style) return;
   const def = getQuickSet(opts.setId);
   const teeth = buildQuickTeeth(opts.setId, opts.style);
-  useBuilderStore.getState().loadDesign(def.arch, teeth, opts.metal, opts.goldKarat);
+  store.loadDesign(def.arch, teeth, opts.metal, opts.goldKarat);
+  store.setCustomRequest(false);
+  store.setCustomNotes('');
+  store.setStones(opts.stones || opts.style === 'stones');
+  store.setSilverFinish(opts.metal === 'silver' ? opts.finish : 'polished');
+  store.setGoldColor(opts.goldColor);
 }
 
 export function QuickOrderFlow({
@@ -93,23 +127,63 @@ export function QuickOrderFlow({
     [deepLink?.preset, deepLink?.style, deepLink?.metal],
   );
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(parsed.step);
+  const [step, setStep] = useState<Step>(parsed.step);
   const [setId, setSetId] = useState<QuickSetId | null>(parsed.setId);
+  const [somethingElse, setSomethingElse] = useState(false);
   const [style, setStyle] = useState<QuickStyleId | null>(parsed.style);
   const [metal, setMetal] = useState<MetalId | null>(parsed.metal);
   const [goldKarat, setGoldKarat] = useState<QuickGoldKarat>(parsed.goldKarat);
+  const [goldColor, setGoldColor] = useState<GoldColor>('yellow');
+  const [finish, setFinish] = useState<QuickFinishId>('polished');
+  const [otherNotes, setOtherNotes] = useState('');
   const [ballpark, setBallpark] = useState<{ low: number; high: number } | null>(
     null,
   );
 
-  // Apply deep link + keep store in sync when choices complete
+  const stones = style === 'stones';
+  const needsFinishStep =
+    Boolean(setId && style && metal === 'silver' && !stones && !somethingElse);
+
   useEffect(() => {
+    if (somethingElse) {
+      syncStore({
+        setId: null,
+        style: null,
+        metal: metal ?? 'silver',
+        goldKarat,
+        goldColor,
+        finish,
+        stones: false,
+        somethingElse: true,
+        notes: otherNotes,
+      });
+      return;
+    }
     if (!setId || !style || !metal) return;
-    syncStore({ setId, style, metal, goldKarat });
-  }, [setId, style, metal, goldKarat]);
+    syncStore({
+      setId,
+      style,
+      metal,
+      goldKarat,
+      goldColor,
+      finish,
+      stones,
+      somethingElse: false,
+    });
+  }, [
+    setId,
+    style,
+    metal,
+    goldKarat,
+    goldColor,
+    finish,
+    stones,
+    somethingElse,
+    otherNotes,
+  ]);
 
   const estimate =
-    setId && style && metal
+    setId && style && metal && !somethingElse
       ? estimateQuickOrder({
           setId,
           style,
@@ -119,8 +193,32 @@ export function QuickOrderFlow({
         })
       : null;
 
+  const kitSummary =
+    setId &&
+    style &&
+    metal === 'silver' &&
+    !stones &&
+    finish === 'polished' &&
+    !somethingElse
+      ? quickOrderKitDepositSummary({
+          setId,
+          style,
+          metal,
+          tier,
+          appliedSpot,
+        })
+      : null;
+
   useEffect(() => {
-    if (!setId || !style || !metal || !isQuoteOnlyMetal(metal) || metal === 'plating') {
+    if (
+      !setId ||
+      !style ||
+      !metal ||
+      somethingElse ||
+      stones ||
+      !isQuoteOnlyMetal(metal) ||
+      metal === 'plating'
+    ) {
       setBallpark(null);
       return;
     }
@@ -155,36 +253,75 @@ export function QuickOrderFlow({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [setId, style, metal, goldKarat]);
+  }, [setId, style, metal, goldKarat, somethingElse, stones]);
 
   function customize() {
-    if (setId && style && metal) {
-      syncStore({ setId, style, metal, goldKarat });
+    if (somethingElse) {
+      syncStore({
+        setId: null,
+        style: null,
+        metal: metal ?? 'silver',
+        goldKarat,
+        goldColor,
+        finish,
+        stones: false,
+        somethingElse: true,
+        notes: otherNotes,
+      });
     } else if (setId && style) {
-      syncStore({ setId, style, metal: metal ?? 'silver', goldKarat });
+      syncStore({
+        setId,
+        style,
+        metal: metal ?? 'silver',
+        goldKarat,
+        goldColor,
+        finish,
+        stones,
+        somethingElse: false,
+      });
     } else if (setId) {
       syncStore({
         setId,
         style: style ?? 'plain',
         metal: metal ?? 'silver',
         goldKarat,
+        goldColor,
+        finish,
+        stones: false,
+        somethingElse: false,
       });
     }
     onCustomize();
   }
 
-  // Re-read builder store into quick choices when returning from customize
   useEffect(() => {
     function onBack() {
       const s = useBuilderStore.getState();
+      if (s.customRequest) {
+        setSomethingElse(true);
+        setOtherNotes(s.customNotes);
+        setMetal(s.metal);
+        setGoldKarat(s.goldKarat);
+        setGoldColor(s.goldColor);
+        setStep(5);
+        return;
+      }
+      setSomethingElse(false);
       const matchedSet = matchQuickSet(s.teeth);
-      const matchedStyle = matchQuickStyle(s.teeth);
+      const matchedStyle = s.stones
+        ? ('stones' as const)
+        : matchQuickStyle(s.teeth);
       if (matchedSet) setSetId(matchedSet);
       if (matchedStyle) setStyle(matchedStyle);
       setMetal(s.metal);
       setGoldKarat(s.goldKarat);
-      if (matchedSet && matchedStyle && s.metal) setStep(4);
-      else if (matchedSet && matchedStyle) setStep(3);
+      setGoldColor(s.goldColor);
+      setFinish(s.silverFinish);
+      if (matchedSet && matchedStyle && s.metal === 'silver' && !s.stones) {
+        setStep(4);
+      } else if (matchedSet && matchedStyle && s.metal) {
+        setStep(5);
+      } else if (matchedSet && matchedStyle) setStep(3);
       else if (matchedSet) setStep(2);
       else setStep(1);
     }
@@ -192,12 +329,23 @@ export function QuickOrderFlow({
     return () => window.removeEventListener('jmcanboy:quick-order-back', onBack);
   }, []);
 
-  const quoteOnly = metal ? isQuoteOnlyMetal(metal) : false;
+  const quoteOnly =
+    somethingElse ||
+    stones ||
+    (metal
+      ? quickOrderCheckoutPath({
+          metal,
+          style,
+          finish: metal === 'silver' ? finish : 'polished',
+          somethingElse,
+        }) === 'quote'
+      : false);
 
   function pricePreviewLabel(): string {
+    if (somethingElse || stones) return 'Upon request';
     if (!metal) return '';
-    if (metal === 'plating') return 'Upon request';
-    if (quoteOnly) {
+    if (finish !== 'polished' && metal === 'silver') return 'Upon request';
+    if (isQuoteOnlyMetal(metal)) {
       if (ballpark) return `Ballpark: ${formatBallparkRange(ballpark.low, ballpark.high)}`;
       return 'Quoted per order';
     }
@@ -207,6 +355,28 @@ export function QuickOrderFlow({
     return '';
   }
 
+  function goAfterMetal(nextMetal: MetalId) {
+    if (nextMetal === 'silver' && style !== 'stones') setStep(4);
+    else setStep(5);
+  }
+
+  const totalSteps = needsFinishStep || step === 4 ? 5 : 4;
+  const stepDisplay =
+    step === 5 && !needsFinishStep ? 4 : step === 5 ? 5 : Math.min(step, totalSteps);
+
+  const styleLabel = QUICK_STYLES.find((s) => s.id === style)?.label;
+  const setLabel = somethingElse
+    ? 'Something else'
+    : setId
+      ? getQuickSet(setId).label
+      : '';
+  const metalLabel =
+    metal === 'gold'
+      ? `Gold ${goldKarat}k · ${goldColorLabel(goldColor)}`
+      : metal
+        ? pricing.metals[metal].shortLabel
+        : '';
+
   return (
     <div className="mx-auto max-w-lg space-y-6 px-4 py-8 sm:max-w-xl">
       <div>
@@ -214,10 +384,10 @@ export function QuickOrderFlow({
           Quick order
         </h1>
         <p className="mt-2 text-sm text-text-muted">
-          Three picks — or open the full builder anytime.
+          Your grillz. Three choices. One easy order.
         </p>
         <p className="mt-1 text-xs text-steel" aria-live="polite">
-          Step {step} of 4
+          Step {stepDisplay} of {totalSteps}
         </p>
       </div>
 
@@ -228,9 +398,19 @@ export function QuickOrderFlow({
           </h2>
           <RadioGroup
             label="Pick a set"
-            value={setId}
+            value={somethingElse ? 'other' : setId}
             onChange={(id) => {
-              setSetId(id);
+              if (id === 'other') {
+                setSomethingElse(true);
+                setSetId(null);
+                setStyle(null);
+                setMetal(null);
+                setStep(5);
+                return;
+              }
+              setSomethingElse(false);
+              setSetId(id as QuickSetId);
+              setStyle('plain');
               setStep(2);
             }}
             className="mt-4 grid gap-3"
@@ -242,51 +422,66 @@ export function QuickOrderFlow({
                   : 'border-border text-silver hover:border-silver/60',
               ].join(' ')
             }
-            options={QUICK_SETS.map((s) => {
-              const preview =
-                style && metal
-                  ? estimateQuickOrder({
-                      setId: s.id,
-                      style,
-                      metal,
-                      tier,
-                      appliedSpot,
-                    })
-                  : style
+            options={[
+              ...QUICK_SETS.map((s) => {
+                const preview =
+                  style && metal && style !== 'stones'
                     ? estimateQuickOrder({
                         setId: s.id,
                         style,
-                        metal: 'silver',
+                        metal,
                         tier,
                         appliedSpot,
                       })
-                    : null;
-              return {
-                value: s.id,
-                label: quickSetAriaLabel(s, style, metal, preview),
+                    : estimateQuickOrder({
+                        setId: s.id,
+                        style: 'plain',
+                        metal: 'silver',
+                        tier,
+                        appliedSpot,
+                      });
+                return {
+                  value: s.id,
+                  label: quickSetAriaLabel(s, style ?? 'plain', metal, preview),
+                  children: (
+                    <>
+                      <SetIcon count={s.toothCount} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-base font-medium">{s.label}</span>
+                        <span className="text-xs text-steel">{s.detail}</span>
+                      </span>
+                    </>
+                  ),
+                };
+              }),
+              {
+                value: 'other' as const,
+                label: 'Something else: single tooth, fangs, names, bars, mixed sets',
                 children: (
                   <>
-                    <SetIcon count={s.toothCount} />
+                    <span className="flex h-8 w-8 items-center justify-center text-lg text-silver" aria-hidden>
+                      …
+                    </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-base font-medium">{s.label}</span>
-                      <span className="text-xs text-steel">{s.detail}</span>
+                      <span className="text-base font-medium">Something else</span>
+                      <span className="text-xs text-steel">
+                        Single tooth, fangs, names, bars, mixed sets
+                      </span>
                     </span>
                   </>
                 ),
-              };
-            })}
+              },
+            ]}
           />
         </section>
       )}
 
-      {step === 2 && setId && (
+      {step === 2 && setId && !somethingElse && (
         <section aria-labelledby="quick-style-heading">
           <h2 id="quick-style-heading" className="font-display text-lg text-silver-bright">
             2. Pick a style
           </h2>
-          <p className="mt-1 text-sm text-steel">
-            Set: {getQuickSet(setId).label}
-          </p>
+          <p className="mt-1 text-sm text-steel">Set: {getQuickSet(setId).label}</p>
           <RadioGroup
             label="Pick a style"
             value={style}
@@ -310,10 +505,13 @@ export function QuickOrderFlow({
                 <>
                   <span className="text-base font-medium">{s.label}</span>
                   <span className="text-xs text-steel">{s.description}</span>
-                  {!quoteOnly && metal !== 'gold' && metal !== 'platinum' && (
+                  {s.id !== 'stones' && (
                     <span className="text-xs text-silver-bright">
                       {formatCents((pricing.perTooth[s.id] ?? 0) * 100)} / tooth
                     </span>
+                  )}
+                  {s.id === 'stones' && (
+                    <span className="text-xs text-silver-bright">Upon request</span>
                   )}
                 </>
               ),
@@ -329,46 +527,52 @@ export function QuickOrderFlow({
         </section>
       )}
 
-      {step === 3 && setId && style && (
+      {step === 3 && setId && style && !somethingElse && (
         <section aria-labelledby="quick-metal-heading">
           <h2 id="quick-metal-heading" className="font-display text-lg text-silver-bright">
             3. Pick a metal
           </h2>
           <p className="mt-1 text-sm text-steel">
-            {getQuickSet(setId).label} · {QUICK_STYLES.find((s) => s.id === style)?.label}
+            {getQuickSet(setId).label} · {styleLabel}
           </p>
           <RadioGroup
             label="Pick a metal"
             value={
               metal === 'gold'
-                ? goldKarat === 14
-                  ? 'gold14'
-                  : 'gold10'
-                : metal === 'silver' || metal === 'platinum' || metal === 'plating'
+                ? 'gold'
+                : metal === 'silver' || metal === 'platinum'
                   ? metal
                   : null
             }
             onChange={(id) => {
-              let nextMetal: MetalId = 'silver';
-              let nextKarat: QuickGoldKarat = 10;
-              if (id === 'gold10') {
-                nextMetal = 'gold';
-                nextKarat = 10;
-              } else if (id === 'gold14') {
-                nextMetal = 'gold';
-                nextKarat = 14;
-              } else {
-                nextMetal = id as MetalId;
+              if (id === 'gold') {
+                setMetal('gold');
+                syncStore({
+                  setId,
+                  style,
+                  metal: 'gold',
+                  goldKarat,
+                  goldColor,
+                  finish,
+                  stones,
+                  somethingElse: false,
+                });
+                // Stay on step 3 until karat/color confirmed via Continue
+                return;
               }
+              const nextMetal = id as MetalId;
               setMetal(nextMetal);
-              setGoldKarat(nextKarat);
               syncStore({
                 setId,
                 style,
                 metal: nextMetal,
-                goldKarat: nextKarat,
+                goldKarat,
+                goldColor,
+                finish,
+                stones,
+                somethingElse: false,
               });
-              setStep(4);
+              goAfterMetal(nextMetal);
             }}
             className="mt-4 grid gap-3"
             optionClassName={(selected) =>
@@ -383,6 +587,7 @@ export function QuickOrderFlow({
               {
                 value: 'silver' as const,
                 label: `Silver. ${
+                  !stones &&
                   estimateQuickOrder({
                     setId,
                     style,
@@ -399,43 +604,42 @@ export function QuickOrderFlow({
                           appliedSpot,
                         }).totalCents!,
                       )
-                    : ''
+                    : stones
+                      ? 'Upon request'
+                      : ''
                 }`,
                 children: (
                   <>
                     <span className="text-base font-medium">Silver</span>
                     <span className="text-xs text-steel">Sterling · order now</span>
-                    <span className="text-sm text-silver-bright">
-                      {formatCents(
-                        estimateQuickOrder({
-                          setId,
-                          style,
-                          metal: 'silver',
-                          tier,
-                          appliedSpot,
-                        }).totalCents ?? 0,
-                      )}
+                    {!stones && (
+                      <span className="text-sm text-silver-bright">
+                        {formatCents(
+                          estimateQuickOrder({
+                            setId,
+                            style,
+                            metal: 'silver',
+                            tier,
+                            appliedSpot,
+                          }).totalCents ?? 0,
+                        )}
+                      </span>
+                    )}
+                    {stones && (
+                      <span className="text-sm text-silver-bright">Upon request</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                value: 'gold' as const,
+                label: 'Gold, quoted per order',
+                children: (
+                  <>
+                    <span className="text-base font-medium">Gold</span>
+                    <span className="text-xs text-steel">
+                      10k / 14k · Yellow, White, or Rose · quote
                     </span>
-                  </>
-                ),
-              },
-              {
-                value: 'gold10' as const,
-                label: 'Gold 10k, quoted per order',
-                children: (
-                  <>
-                    <span className="text-base font-medium">Gold 10k</span>
-                    <span className="text-xs text-steel">Jewelry gold · quote</span>
-                  </>
-                ),
-              },
-              {
-                value: 'gold14' as const,
-                label: 'Gold 14k, quoted per order',
-                children: (
-                  <>
-                    <span className="text-base font-medium">Gold 14k</span>
-                    <span className="text-xs text-steel">Jewelry gold · quote</span>
                   </>
                 ),
               },
@@ -451,15 +655,75 @@ export function QuickOrderFlow({
               },
             ]}
           />
-          {pricePreviewLabel() && metal && (
+
+          {metal === 'gold' && (
+            <div className="mt-4 space-y-4 rounded-md border border-border p-4">
+              <fieldset>
+                <legend className="text-sm text-text-muted">Karat</legend>
+                <div className="mt-2 flex gap-2">
+                  {([10, 14] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setGoldKarat(k)}
+                      className={[
+                        'min-h-11 flex-1 rounded-md border px-3 text-sm font-medium',
+                        goldKarat === k
+                          ? 'border-silver bg-silver/10 text-silver-bright'
+                          : 'border-border text-silver',
+                      ].join(' ')}
+                      aria-pressed={goldKarat === k}
+                    >
+                      {k}k
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="text-sm text-text-muted">Color</legend>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {(['yellow', 'white', 'rose'] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setGoldColor(c)}
+                      className={[
+                        'min-h-11 rounded-md border px-2 text-sm font-medium capitalize',
+                        goldColor === c
+                          ? 'border-silver bg-silver/10 text-silver-bright'
+                          : 'border-border text-silver',
+                      ].join(' ')}
+                      aria-pressed={goldColor === c}
+                    >
+                      {goldColorLabel(c)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="text-sm text-silver-bright" aria-live="polite">
+                {ballpark
+                  ? `Ballpark: ${formatBallparkRange(ballpark.low, ballpark.high)}`
+                  : 'Quoted per order'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setStep(5)}
+                className="min-h-12 w-full rounded-md bg-silver-bright px-4 py-3 text-sm font-semibold text-bg hover:bg-silver"
+              >
+                Continue
+              </button>
+            </div>
+          )}
+
+          {pricePreviewLabel() && metal && metal !== 'gold' && (
             <p className="mt-4 font-display text-xl text-silver-bright" aria-live="polite">
               {pricePreviewLabel()}
             </p>
           )}
-          {quoteOnly && metal !== 'plating' && (
+          {metal && isQuoteOnlyMetal(metal) && metal !== 'plating' && (
             <p className="mt-2 text-sm text-steel">
               Estimate only. Your final price is emailed to you and depends on the weight and the
-              gold price that day.
+              metal price that day.
             </p>
           )}
           <button
@@ -472,26 +736,142 @@ export function QuickOrderFlow({
         </section>
       )}
 
-      {step === 4 && setId && style && metal && (
-        <section aria-labelledby="quick-finish-heading" className="space-y-4">
+      {step === 4 && setId && style && metal === 'silver' && !stones && !somethingElse && (
+        <section aria-labelledby="quick-finish-heading">
           <h2 id="quick-finish-heading" className="font-display text-lg text-silver-bright">
-            4. Finish
+            4. Pick a finish
           </h2>
-          <p className="text-sm text-text-muted">
-            {getQuickSet(setId).label} ·{' '}
-            {QUICK_STYLES.find((s) => s.id === style)?.label} ·{' '}
-            {metal === 'gold' ? `Gold ${goldKarat}k` : pricing.metals[metal].shortLabel}
+          <p className="mt-1 text-sm text-steel">
+            {getQuickSet(setId).label} · {styleLabel} · Silver
           </p>
-          <p className="font-display text-xl text-silver-bright" aria-live="polite">
-            {pricePreviewLabel()}
-          </p>
-          <SaveDesignPanel siteMode={siteMode} />
+          <RadioGroup
+            label="Pick a finish"
+            value={finish}
+            onChange={(id) => {
+              setFinish(id);
+              setStep(5);
+            }}
+            className="mt-4 grid gap-3"
+            optionClassName={(selected) =>
+              [
+                'flex min-h-14 w-full flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left transition-colors',
+                selected
+                  ? 'border-silver bg-silver/10 text-silver-bright'
+                  : 'border-border text-silver hover:border-silver/60',
+              ].join(' ')
+            }
+            options={QUICK_FINISHES.map((f) => ({
+              value: f.id,
+              label: `${f.label}. ${f.description}`,
+              children: (
+                <>
+                  <span className="text-base font-medium">{f.label}</span>
+                  <span className="text-xs text-steel">{f.description}</span>
+                </>
+              ),
+            }))}
+          />
+          {(finish === 'black' || finish === 'gold_plated') && (
+            <p className="mt-4 text-sm text-steel">{FINISH_WEAR_NOTE}</p>
+          )}
           <button
             type="button"
             onClick={() => setStep(3)}
-            className="min-h-11 text-sm text-steel underline-offset-2 hover:text-silver hover:underline"
+            className="mt-3 min-h-11 text-sm text-steel underline-offset-2 hover:text-silver hover:underline"
           >
             Back to metal
+          </button>
+        </section>
+      )}
+
+      {step === 5 && (
+        <section aria-labelledby="quick-summary-heading" className="space-y-4">
+          <h2 id="quick-summary-heading" className="font-display text-lg text-silver-bright">
+            {somethingElse ? 'Something else' : 'Finish'}
+          </h2>
+
+          {somethingElse ? (
+            <div className="space-y-3">
+              <p className="text-sm text-text-muted">
+                Single tooth, fangs, names, bars, mixed sets — tell us what you want. We&apos;ll
+                follow up with a quote. Minimum order ${pricing.minimumOrder}.
+              </p>
+              <label className="block text-sm text-text-muted">
+                Notes
+                <textarea
+                  value={otherNotes}
+                  onChange={(e) => {
+                    setOtherNotes(e.target.value);
+                    useBuilderStore.getState().setCustomNotes(e.target.value);
+                  }}
+                  rows={4}
+                  className="mt-1 w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-text outline-none focus:border-silver"
+                  placeholder="Describe the set you want…"
+                  required
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="space-y-2 text-sm text-text-muted">
+              <p>
+                <span className="text-steel">Set:</span> {setLabel}
+              </p>
+              <p>
+                <span className="text-steel">Style:</span> {styleLabel}
+                {stones ? ' (upon request)' : ''}
+              </p>
+              <p>
+                <span className="text-steel">Metal:</span> {metalLabel}
+              </p>
+              {metal === 'silver' && !stones && (
+                <p>
+                  <span className="text-steel">Finish:</span> {finishLabel(finish)}
+                </p>
+              )}
+              {(finish === 'black' || finish === 'gold_plated') && metal === 'silver' && (
+                <p className="text-steel">{FINISH_WEAR_NOTE}</p>
+              )}
+              <p className="font-display text-xl text-silver-bright" aria-live="polite">
+                {kitSummary
+                  ? `Grill ${formatCents(kitSummary.grillCents)}`
+                  : pricePreviewLabel()}
+              </p>
+              {kitSummary && (
+                <div className="space-y-1 rounded-md border border-border bg-bg-elevated p-3 text-sm">
+                  <p>
+                    Kit ${pricing.kitFee}: We mail you a kit after your deposit, charged on top of
+                    the grill.
+                  </p>
+                  <p>
+                    Due today:{' '}
+                    <span className="text-silver-bright">
+                      {formatCents(kitSummary.dueTodayCents)}
+                    </span>{' '}
+                    (50% of the grill + kit)
+                  </p>
+                  <p>
+                    Rest ({formatCents(kitSummary.restCents)}) due before it ships.
+                  </p>
+                  <p className="text-xs text-steel">
+                    Have a dentist scan or local in Westchester? Pick that at checkout, no kit fee.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <SaveDesignPanel siteMode={siteMode} />
+
+          <button
+            type="button"
+            onClick={() => {
+              if (somethingElse) setStep(1);
+              else if (needsFinishStep) setStep(4);
+              else setStep(3);
+            }}
+            className="min-h-11 text-sm text-steel underline-offset-2 hover:text-silver hover:underline"
+          >
+            {somethingElse ? 'Back to set' : needsFinishStep ? 'Back to finish' : 'Back to metal'}
           </button>
         </section>
       )}

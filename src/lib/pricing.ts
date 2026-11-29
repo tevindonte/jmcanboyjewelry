@@ -281,6 +281,7 @@ export function teethToPassMinimum(
   let perToothCents = usdToCents(plainUsd);
   if (
     estimate.tier === 'founding' &&
+    pricing.foundingDiscountEnabled &&
     pricing.founding.enabled &&
     pricing.founding.discountPercent != null
   ) {
@@ -441,7 +442,11 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
   const regularToothSubtotalCents = usdToCents(toothSubtotalUsd);
   let foundingDiscountCents = 0;
 
-  if (tier === 'founding' && pricing.founding.enabled) {
+  if (
+    tier === 'founding' &&
+    pricing.foundingDiscountEnabled &&
+    pricing.founding.enabled
+  ) {
     if (pricing.founding.discountPercent === null) {
       return unpricedResult({
         tier,
@@ -514,7 +519,9 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
     platingFeePerToothUsd: plateUsd,
     tier,
     foundingDiscountPercent:
-      tier === 'founding' ? pricing.founding.discountPercent : null,
+      tier === 'founding' && pricing.foundingDiscountEnabled
+        ? pricing.founding.discountPercent
+        : null,
     kitFeeUsd: fulfillmentChargesKitFee(input.fulfillment) ? pricing.kitFee : 0,
     minimumOrderUsd: pricing.minimumOrder,
     frozenAt: new Date().toISOString(),

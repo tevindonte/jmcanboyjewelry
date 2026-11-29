@@ -10,7 +10,7 @@ import { DesignA11ySummary } from './DesignA11ySummary';
 import { useBuilderStore } from '@/store/builder-store';
 import { calculateEstimate } from '@/lib/pricing';
 import { siteConfig, type SiteMode } from '@/lib/site.config';
-import type { OrderTier } from '@/lib/pricing.config';
+import { isFoundingDiscountActive, type OrderTier } from '@/lib/pricing.config';
 
 const GrillCanvas = dynamic(
   () => import('./GrillCanvas').then((m) => m.GrillCanvas),
@@ -39,7 +39,8 @@ export function BuilderShell({
 }) {
   const [webglFailed, setWebglFailed] = useState(false);
   const onFallback = useCallback(() => setWebglFailed(true), []);
-  const tier: OrderTier = foundingRemaining > 0 ? 'founding' : 'standard';
+  const tier: OrderTier =
+    foundingRemaining > 0 && isFoundingDiscountActive() ? 'founding' : 'standard';
   const arch = useBuilderStore((s) => s.arch);
   const metal = useBuilderStore((s) => s.metal);
   const teeth = useBuilderStore((s) => s.teeth);

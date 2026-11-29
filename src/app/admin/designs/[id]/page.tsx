@@ -3,7 +3,11 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { getDoc, col } from '@/lib/db';
 import { normalizeMetalId } from '@/lib/pricing.config';
-import { parseCustomJson } from '@/lib/custom-request';
+import {
+  finishLabel,
+  goldColorLabel,
+  parseCustomJson,
+} from '@/lib/custom-request';
 import { AdminDesignQuotePanel } from '@/components/admin/AdminDesignQuotePanel';
 import { designPublicPath } from '@/lib/admin-notify';
 
@@ -55,6 +59,19 @@ export default async function AdminDesignPage({
             {String(doc.arch)}
             {custom?.contactHandle ? ` · ${custom.contactHandle}` : ''}
           </p>
+          {(custom?.goldColor ||
+            custom?.finish ||
+            custom?.stones ||
+            custom?.somethingElse) && (
+            <ul className="mt-2 space-y-1 text-sm text-text-muted">
+              {custom.goldColor && (
+                <li>Gold color: {goldColorLabel(custom.goldColor)}</li>
+              )}
+              {custom.finish && <li>Finish: {finishLabel(custom.finish)}</li>}
+              {custom.stones && <li>Stones: upon request</li>}
+              {custom.somethingElse && <li>Something else request</li>}
+            </ul>
+          )}
           <p className="mt-2 text-sm">
             <a
               href={designPublicPath(doc.$id)}
@@ -68,7 +85,7 @@ export default async function AdminDesignPage({
           {custom?.enabled && (
             <div className="mt-4 rounded-md border border-border bg-bg-elevated p-3 text-sm">
               <p className="text-xs tracking-wide text-steel uppercase">
-                Custom request
+                {custom.somethingElse ? 'Something else' : 'Custom request'}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-text-muted">
                 {custom.notes || '(no notes)'}

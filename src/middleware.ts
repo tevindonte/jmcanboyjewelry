@@ -45,6 +45,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/cron') ||
     pathname === '/robots.txt' ||
     pathname === '/favicon.ico' ||
+    pathname === '/googleb570cc35e06d3874.html' ||
     pathname.startsWith('/models')
   ) {
     return NextResponse.next();

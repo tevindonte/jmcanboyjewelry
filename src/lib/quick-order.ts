@@ -138,7 +138,7 @@ export const QUICK_FINISHES: {
 ];
 
 export const FINISH_WEAR_NOTE =
-  'Black and gold finishes are a thin surface layer. They wear with use, fastest on edges and where it rubs. Touch-ups are available for a fee.';
+  'Black and gold finishes are a thin surface layer. They wear with use, fastest on edges and where it rubs. Touch-ups are about $20.';
 
 export function emptyTeethMap(): TeethMap {
   const map: TeethMap = {};
@@ -491,7 +491,7 @@ export function estimateQuickOrder(opts: {
   metal: MetalId;
   tier: OrderTier;
   appliedSpot: number;
-  /** Default local_impression (no kit). Use kit_mail for deposit summary. */
+  /** Default dentist_scan (grill only, no kit materials). */
   fulfillment?: 'local_impression' | 'kit_mail' | 'dentist_scan';
 }): EstimateResult {
   let arch: ArchChoice;
@@ -512,7 +512,7 @@ export function estimateQuickOrder(opts: {
   return calculateEstimate({
     arch,
     teeth,
-    fulfillment: opts.fulfillment ?? 'local_impression',
+    fulfillment: opts.fulfillment ?? 'dentist_scan',
     tier: opts.tier,
     appliedSpot: opts.appliedSpot,
     metal: metalForEstimate,
@@ -533,7 +533,7 @@ export function estimateQuickOrderFromTeeth(opts: {
   return calculateEstimate({
     arch: archChoiceFromTeeth(opts.teeth),
     teeth: opts.teeth,
-    fulfillment: opts.fulfillment ?? 'local_impression',
+    fulfillment: opts.fulfillment ?? 'dentist_scan',
     tier: opts.tier,
     appliedSpot: opts.appliedSpot,
     metal: metalForEstimate,

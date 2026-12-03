@@ -15,14 +15,15 @@ export const pricing = {
    */
   minimumOrder: 150 as number | null,
   /**
-   * Mailed kits only. Confirmed Nov 2026: $35 — charged in the deposit,
+   * Charged in the deposit when we provide kit materials (mailed or in person),
    * NOT credited to the grill price (customer pays grill + kit).
-   * Local impressions + dentist scans: no kit fee.
+   * A dentist scan has no kit fee unless we also provide kit materials.
+   * There is no separate scan-plus-materials path: dentist_scan omits the fee.
    */
   kitFee: 35 as number | null,
   kitCreditedToBalance: false,
-  /** Only these fulfillment paths include the kit fee in the deposit. */
-  kitFeeFulfillments: ['kit_mail'] as const,
+  /** Fulfillment paths that include the kit fee because we provide materials. */
+  kitFeeFulfillments: ['kit_mail', 'local_impression'] as const,
   depositPercent: 50,
   /**
    * Public founding discount master switch. When false: no discount applied,

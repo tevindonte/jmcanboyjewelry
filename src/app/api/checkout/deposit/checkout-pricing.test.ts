@@ -76,7 +76,7 @@ describe('checkout deposit vs price snapshot', () => {
       const result = calculateEstimate({
         arch: 'top',
         teeth: top6Plain,
-        fulfillment: 'local_impression',
+        fulfillment: 'dentist_scan',
         tier: 'founding',
         appliedSpot: spot,
         metal: 'silver',
@@ -96,7 +96,7 @@ describe('checkout deposit vs price snapshot', () => {
       const result = calculateEstimate({
         arch: 'top',
         teeth: { U4: 'window' },
-        fulfillment: 'local_impression',
+        fulfillment: 'dentist_scan',
         tier: 'founding',
         appliedSpot: spot,
         metal: 'silver',

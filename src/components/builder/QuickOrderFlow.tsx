@@ -1300,8 +1300,9 @@ export function QuickOrderFlow({
                       Rest ({formatCents(kitSummary.restCents)}) due before it ships.
                     </p>
                     <p className="text-xs text-steel">
-                      Have a dentist scan or local in Westchester? Pick that at checkout, no kit
-                      fee.
+                      If we meet in person and provide kit materials, the same kit fee applies. A
+                      dentist scan has no kit fee, unless we provide kit materials. You place the
+                      tray yourself.
                     </p>
                   </div>
                 )}

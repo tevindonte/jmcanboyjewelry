@@ -31,10 +31,11 @@ export default async function DesignSharePage({
   const metal = normalizeMetalId(design.metal);
   const settings = await getSettings();
   const tier = await resolvePublicTier();
+  // Grill only. Checkout adds the kit fee when we provide materials.
   const estimate = calculateEstimate({
     arch: design.arch as ArchChoice,
     teeth,
-    fulfillment: 'local_impression',
+    fulfillment: 'dentist_scan',
     tier,
     appliedSpot: settings.applied_spot,
     metal,

@@ -7,7 +7,7 @@ import { siteConfig } from '@/lib/site.config';
 import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
 
 const STEPS = [
-  { title: 'Impression', body: 'Mail kit or in-person in Westchester.' },
+  { title: 'Impression', body: 'You take your own impression, or send a dentist scan.' },
   { title: 'Scan', body: 'Your mold becomes the fit source of truth.' },
   { title: 'Print', body: 'Resin model of your design on your arch.' },
   { title: 'Cast', body: 'Sterling silver ready to order; other metals quoted.' },
@@ -34,19 +34,23 @@ const FAQ = [
   },
   {
     q: 'How does ordering work?',
-    a: `Build your set online, pay the silver deposit at checkout, then send your mold. We mail an impression kit (or you skip the kit with a dentist 3D scan, or come in locally in ${siteConfig.location}). We cast and finish from that mold. The remaining grill balance is due before your piece ships.`,
+    a: `Build your set online, pay the silver deposit at checkout, then send your mold. Every customer takes their own impression, including customers who meet us in person in ${siteConfig.location}. We provide the materials, written instructions, a how-to video, and voice guidance. We do not place, hold, or position the tray in your mouth. You may also send a dentist scan (STL, OBJ, or PLY) instead. We cast and finish from that mold. The remaining grill balance is due before your piece ships.`,
   },
   {
     q: 'How does the deposit and kit fee work?',
-    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit if we mail a kit (kit is charged on top of the grill, not credited). Example — top 6 plain ($${6 * (pricing.perTooth.plain ?? 50)}) with a kit: deposit $${150 + (pricing.kitFee ?? 35)} ($${150} + $${pricing.kitFee}), balance $150. Dentist scan or local impression: no kit fee. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
+    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit when we provide kit materials (mailed or in person). The kit is charged on top of the grill, not credited. Example — top 6 plain ($${6 * (pricing.perTooth.plain ?? 50)}) with a kit: deposit $${150 + (pricing.kitFee ?? 35)} ($${150} + $${pricing.kitFee}), balance $150. A dentist scan has no kit fee, unless we provide kit materials. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
   },
   {
     q: 'How does the mail kit and return label work?',
-    a: `The kit is $${pricing.kitFee}, charged on top of the grill (not credited). The kit and the prepaid return label can arrive separately: the label is emailed as a PDF, or as a QR code the Post Office can print if you have no printer. Put the impression in the kit's box or a padded envelope, stick on the label, drop it off at USPS — you don't pay to ship it back. Mail it back within a day or two of taking the impression. Dentist scan or local impression means no kit fee.`,
+    a: `The kit is $${pricing.kitFee}, charged on top of the grill (not credited). The same fee applies when we provide kit materials in person. The kit and the prepaid return label can arrive separately: the label is emailed as a PDF, or as a QR code the Post Office can print if you have no printer. Put the impression in the kit's box or a padded envelope, stick on the label, drop it off at USPS — you don't pay to ship it back. Mail it back within a day or two of taking the impression. A dentist scan has no kit fee, unless we provide kit materials.`,
   },
   {
     q: 'Do I need a dentist?',
-    a: 'No. Most people use the mail kit (how-to video included) or an in-person impression locally. A dentist scan (STL, OBJ, or PLY) also works and skips the kit. Fit comes from the mold or scan, not the 3D preview on the site.',
+    a: 'No. You take your own impression with our kit and instructions, or send a dentist scan (STL, OBJ, or PLY). If we meet in person, we can coach you by voice, but you place the tray yourself. Fit comes from the mold or scan, not the 3D preview on the site.',
+  },
+  {
+    q: 'Do you take my impression?',
+    a: 'No. You take it yourself with our kit and instructions, or send a dentist scan. If we meet in person, we can coach you by voice, but you place the tray yourself.',
   },
   {
     q: 'How long does it take?',
@@ -58,7 +62,7 @@ const FAQ = [
   },
   {
     q: 'What if the impression or piece has a problem?',
-    a: `If your impression is unusable, we'll tell you why and send one replacement kit with no second kit fee (extra replacement kits are $${pricing.kitFee} each). If a finished sterling silver piece doesn't fit because of our work, we'll adjust or remake it once at no charge. If the problem is from an unusable or rushed impression, a remake is quoted separately. Gold and platinum remakes are not free unless your quote says so. Email ${siteConfig.contactEmail} on your order.`,
+    a: `If your impression is unusable, we'll tell you why and send one replacement kit with no second kit fee (extra replacement kits are $${pricing.kitFee} each). In-person retakes are free. If a finished sterling silver piece doesn't fit because of our work, we'll adjust or remake it once at no charge. If the problem is from an unusable or rushed impression, a remake is quoted separately. Gold and platinum remakes are not free unless your quote says so. Email ${siteConfig.contactEmail} on your order.`,
   },
   ...(isFoundingDiscountActive()
     ? [

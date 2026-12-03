@@ -22,6 +22,13 @@ export default function TermsPage() {
           These terms cover custom sterling silver grillz from {siteConfig.brandName} (
           {siteConfig.domain}). This is cosmetic jewelry, not a dental or medical product.
         </p>
+        <p className="mt-2 text-sm leading-relaxed text-text-muted">
+          Placing an order means you have read and acknowledge our{' '}
+          <a href="/disclaimer" className="text-silver underline">
+            Disclaimer &amp; Care
+          </a>{' '}
+          page.
+        </p>
 
         <h2 className="mt-10 font-display text-xl text-silver-bright">Deposit &amp; kit fee</h2>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
@@ -30,16 +37,19 @@ export default function TermsPage() {
           with you.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          Mailed kits add a ${pricing.kitFee ?? 35} kit fee inside your deposit, charged on top of
-          the grill price (not credited). That kit fee is non-refundable once the kit ships. Local
-          impressions in {siteConfig.location} pay no kit fee. Dentist scans also pay no kit fee.
+          When we provide kit materials — a mailed kit, or materials when we meet in{' '}
+          {siteConfig.location} — we add a ${pricing.kitFee ?? 35} kit fee inside your deposit,
+          charged on top of the grill price (not credited). That kit fee is non-refundable once the
+          kit ships or we hand you the materials. A dentist scan has no kit fee, unless we provide
+          kit materials.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           The remaining balance is due before your piece ships.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           If your impression is unusable, we&apos;ll tell you why and send one replacement kit with
-          no second kit fee. Additional replacement kits are $35 each. If a finished sterling
+          no second kit fee. Additional replacement kits are $35 each. In-person retakes are free.
+          If a finished sterling
           silver piece doesn&apos;t fit because of our work, we&apos;ll adjust or remake it once at
           no charge. If the problem is from an unusable or rushed impression, a remake is quoted
           separately.

@@ -19,6 +19,13 @@ type ScanInfo = {
   status: string;
 };
 
+function fulfillmentLabel(fulfillment: string) {
+  if (fulfillment === 'kit_mail') return 'Mailed kit — you place the tray';
+  if (fulfillment === 'local_impression') return 'In person — you place the tray';
+  if (fulfillment === 'dentist_scan') return 'Dentist scan';
+  return fulfillment.replace(/_/g, ' ');
+}
+
 type OrderPayload = {
   order: {
     id: string;
@@ -275,7 +282,7 @@ export function OrderClient({ token }: { token: string }) {
           </div>
           <div>
             <dt className="text-text-muted">Fulfillment</dt>
-            <dd>{order.fulfillment.replace(/_/g, ' ')}</dd>
+            <dd>{fulfillmentLabel(order.fulfillment)}</dd>
           </div>
         </dl>
         {order.tracking_number && (

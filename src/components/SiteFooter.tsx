@@ -51,6 +51,9 @@ export function SiteFooter() {
           <Link href="/care" className="hover:text-silver">
             Care
           </Link>
+          <Link href="/disclaimer" className="hover:text-silver">
+            Disclaimer &amp; Care
+          </Link>
           <Link href="/contact" className="hover:text-silver">
             Contact
           </Link>

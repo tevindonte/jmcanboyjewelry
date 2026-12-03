@@ -72,6 +72,7 @@ export async function POST(request: Request) {
             name: String(order.name),
             accessToken: String(order.access_token),
             depositCents: Number(order.deposit_cents),
+            fulfillment: String(order.fulfillment ?? ''),
           });
         } catch (e) {
           console.error('confirmation email', e);

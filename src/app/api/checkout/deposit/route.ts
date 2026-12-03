@@ -41,8 +41,10 @@ export async function POST(request: Request) {
     if (path.includes('email')) error = 'Enter a valid email for your receipt and order link.';
     else if (path.includes('name')) error = 'Enter your name so we can email your order link.';
     else if (path.includes('designId')) error = 'Design missing. Go back to the builder and save again.';
-    else if (path.includes('fulfillment')) error = 'Choose how we get your fit (kit, local, or scan).';
-    else if (path.includes('termsAccepted')) error = 'Accept the terms to continue.';
+    else if (path.includes('fulfillment'))
+      error = 'Choose how we get your fit (mailed kit, in person, or dentist scan).';
+    else if (path.includes('termsAccepted'))
+      error = 'Accept the Disclaimer & Care page and Terms to continue.';
     else if (path.includes('shippingAddress')) error = 'Shipping is collected after payment on your order link.';
     else if (issue?.message) error = issue.message;
     return NextResponse.json({ error }, { status: 400 });

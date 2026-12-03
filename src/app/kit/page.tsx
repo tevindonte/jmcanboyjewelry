@@ -37,12 +37,18 @@ export default function KitPage() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-16 outline-none">
         <h1 className="font-display text-3xl font-bold text-silver-bright">Impression kit</h1>
         <p className="mt-3 text-text-muted">
-          Mail kit for customers outside {siteConfig.location}. Local clients can skip this and get
-          an in-person impression instead. A dentist 3D scan also skips the kit.
+          You take your own impression. We give you the materials and instructions, but we do not
+          place or hold the tray. If we meet in person in {siteConfig.location}, you still place
+          the tray yourself. You may also send a dentist scan (STL, OBJ, or PLY) instead. See{' '}
+          <Link href="/disclaimer" className="text-silver underline">
+            Disclaimer &amp; Care
+          </Link>
+          .
         </p>
         <p className="mt-2 text-sm text-steel">
           Kit fee: {kitFeeLabel}, charged on top of the grill price (not credited). Included in
-          your deposit when we mail a kit. Dentist scan or local impression: no kit fee.
+          your deposit when we provide kit materials, mailed or in person. A dentist scan has no
+          kit fee, unless we provide kit materials.
         </p>
 
         <h2 className="mt-12 font-display text-xl text-silver-bright">What&apos;s in the kit</h2>

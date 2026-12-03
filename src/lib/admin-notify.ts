@@ -165,7 +165,7 @@ export async function notifyAdmin(opts: {
 
 export function fulfillmentLabel(fulfillment: string): string {
   if (fulfillment === 'kit_mail') return 'mail kit';
-  if (fulfillment === 'local_impression') return 'local impression';
+  if (fulfillment === 'local_impression') return 'in person (customer places tray)';
   if (fulfillment === 'dentist_scan') return 'dentist scan';
   return fulfillment || 'unknown';
 }

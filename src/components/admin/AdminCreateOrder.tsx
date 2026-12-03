@@ -132,7 +132,7 @@ export function AdminCreateOrder({ onCreated }: { onCreated: () => void }) {
           onChange={(e) => setFulfillment(e.target.value as typeof fulfillment)}
           className="rounded-md border border-border bg-bg px-3 py-2 text-sm"
         >
-          <option value="local_impression">local impression</option>
+          <option value="local_impression">in person (customer places tray)</option>
           <option value="kit_mail">kit mail</option>
           <option value="dentist_scan">dentist scan</option>
         </select>

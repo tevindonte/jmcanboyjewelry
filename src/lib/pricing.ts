@@ -45,7 +45,7 @@ export type EstimateInput = {
   priceOverrideCents?: number | null;
 };
 
-/** Whether this fulfillment path includes the mailed-kit fee in the deposit. */
+/** Whether this fulfillment path includes the kit-materials fee in the deposit. */
 export function fulfillmentChargesKitFee(fulfillment: FulfillmentChoice): boolean {
   return (pricing.kitFeeFulfillments as readonly string[]).includes(fulfillment);
 }
@@ -498,7 +498,7 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
   }
 
   /**
-   * Deposit = deposit% of grill + kit fee when a kit is mailed.
+   * Deposit = deposit% of grill + kit fee when we provide kit materials.
    * Balance = other deposit% of grill (kit is never part of balance).
    * kitCreditedToBalance true: customer total = grill only (legacy).
    * kitCreditedToBalance false: customer total = grill + kit.

@@ -80,7 +80,7 @@ describe('quick-order presets match builder designs/prices', () => {
       const viaBuilder = calculateEstimate({
         arch: def.arch,
         teeth,
-        fulfillment: 'local_impression',
+        fulfillment: 'dentist_scan',
         tier: 'standard',
         appliedSpot: spot,
         metal: 'silver',
@@ -377,7 +377,7 @@ describe('custom count steppers (1–8 midline-outward)', () => {
     const viaBuilder = calculateEstimate({
       arch: 'top',
       teeth: buildTeethFromCounts(6, 0, 'plain'),
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'standard',
       appliedSpot: spot,
       metal: 'silver',
@@ -479,7 +479,7 @@ describe('confirm-step tooth toggles', () => {
     const viaBuilder = calculateEstimate({
       arch: 'top',
       teeth: restyled,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'standard',
       appliedSpot: spot,
       metal: 'silver',

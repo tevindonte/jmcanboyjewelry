@@ -26,7 +26,7 @@ describe('calculateEstimate', () => {
       const result = calculateEstimate({
         arch: 'top',
         teeth,
-        fulfillment: 'local_impression',
+        fulfillment: 'dentist_scan',
         tier: 'founding',
         appliedSpot: spot,
       });
@@ -50,7 +50,7 @@ describe('calculateEstimate', () => {
       const result = calculateEstimate({
         arch: 'top',
         teeth: top6Plain,
-        fulfillment: 'local_impression',
+        fulfillment: 'dentist_scan',
         tier: 'founding',
         appliedSpot: spot,
         metal: 'silver',
@@ -73,7 +73,7 @@ describe('calculateEstimate', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'founding',
       appliedSpot: spot,
       metal: 'silver',
@@ -89,7 +89,7 @@ describe('calculateEstimate', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'founding',
       appliedSpot: spot,
       metal: 'plating',
@@ -105,7 +105,7 @@ describe('calculateEstimate', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'standard',
       appliedSpot: spot,
       metal: 'platinum',
@@ -119,7 +119,7 @@ describe('calculateEstimate', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'founding',
       appliedSpot: spot,
       metal: 'gold',
@@ -138,7 +138,7 @@ describe('calculateEstimate', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
-      fulfillment: 'local_impression',
+      fulfillment: 'dentist_scan',
       tier: 'standard',
       appliedSpot: spot,
       metal: 'gold',
@@ -179,5 +179,16 @@ describe('calculateEstimate', () => {
     expect(kit.balanceCents).toBe(scan.balanceCents);
     expect(scan.priceSnapshot?.kitFeeUsd).toBe(0);
     expect(kit.priceSnapshot?.kitFeeUsd).toBe(pricing.kitFee);
+
+    const local = calculateEstimate({
+      arch: 'top',
+      teeth: top6Plain,
+      fulfillment: 'local_impression',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'silver',
+    });
+    expect(local.kitFeeCents).toBe(kit.kitFeeCents);
+    expect(local.depositCents).toBe(kit.depositCents);
   });
 });

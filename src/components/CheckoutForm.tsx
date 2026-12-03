@@ -73,7 +73,7 @@ export function CheckoutForm({
       return;
     }
     if (!terms) {
-      setError('Accept the terms to continue.');
+      setError('Accept the Disclaimer & Care page and Terms to continue.');
       setErrorField('terms');
       return;
     }
@@ -172,36 +172,42 @@ export function CheckoutForm({
           Kit shipping address and mold/scan upload happen after you pay, on your order link.
         </p>
         <div className="mt-2 space-y-2">
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-start gap-2 text-sm">
             <input
               type="radio"
               name="fulfillment"
+              className="mt-1"
               checked={fulfillment === 'kit_mail'}
               onChange={() => setFulfillment('kit_mail')}
             />
-            Mail me an impression kit
+            Mail me an impression kit — I place the tray
             {pricing.kitFee != null && (
               <span className="text-xs text-steel">(+${pricing.kitFee} in deposit)</span>
             )}
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-start gap-2 text-sm">
             <input
               type="radio"
               name="fulfillment"
+              className="mt-1"
               checked={fulfillment === 'local_impression'}
               onChange={() => setFulfillment('local_impression')}
             />
-            Local impression ({siteConfig.location})
+            Meet in person ({siteConfig.location}) — I place the tray
+            {pricing.kitFee != null && (
+              <span className="text-xs text-steel">(+${pricing.kitFee} kit materials)</span>
+            )}
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-start gap-2 text-sm">
             <input
               type="radio"
               name="fulfillment"
+              className="mt-1"
               checked={fulfillment === 'dentist_scan'}
               onChange={() => setFulfillment('dentist_scan')}
             />
             I have a dentist 3D scan
-            <span className="text-xs text-steel">(no kit fee)</span>
+            <span className="text-xs text-steel">(no kit fee unless we provide kit materials)</span>
           </label>
         </div>
       </fieldset>
@@ -221,7 +227,10 @@ export function CheckoutForm({
             </span>
           )}
           {fulfillment === 'dentist_scan' && (
-            <span className="text-text-muted"> (kit fee waived for scan path)</span>
+            <span className="text-text-muted">
+              {' '}
+              (no kit fee unless we provide kit materials)
+            </span>
           )}
         </p>
       )}
@@ -237,11 +246,15 @@ export function CheckoutForm({
           required
         />
         <span>
-          I agree to the{' '}
+          I have read and agree to the{' '}
+          <Link href="/disclaimer" className="text-silver underline">
+            Disclaimer &amp; Care
+          </Link>{' '}
+          page and{' '}
           <Link href="/terms" className="text-silver underline">
             Terms
-          </Link>{' '}
-          (version {siteConfig.termsVersion}).
+          </Link>
+          ,
         </span>
       </label>
 

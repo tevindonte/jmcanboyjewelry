@@ -123,10 +123,11 @@ export function BuilderControls({
     null,
   );
 
+  // Grill only. Checkout adds the kit fee when we provide materials.
   const estimate = calculateEstimate({
     arch,
     teeth,
-    fulfillment: 'local_impression',
+    fulfillment: 'dentist_scan',
     tier,
     appliedSpot,
     metal,

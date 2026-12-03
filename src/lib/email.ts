@@ -40,11 +40,19 @@ export async function sendWaitlistConfirmation(opts: {
   });
 }
 
+function kitImpressionNotice(fulfillment?: string | null) {
+  if (fulfillment !== 'kit_mail') return '';
+  const disclaimer = `${siteUrl()}/disclaimer`;
+  return `<p>You take your own impression. We give you the materials and instructions, but we do not place or hold the tray. See <a href="${disclaimer}">Disclaimer &amp; Care</a>.</p>`;
+}
+
 export async function sendOrderConfirmation(opts: {
   to: string;
   name: string;
   accessToken: string;
   depositCents: number | null;
+  /** When this is a mailed kit, the deposit email is the kit confirmation. */
+  fulfillment?: string | null;
 }) {
   const resend = getResend();
   const link = `${siteUrl()}/order/${opts.accessToken}`;
@@ -61,6 +69,7 @@ export async function sendOrderConfirmation(opts: {
       <p>Hey ${opts.name},</p>
       <p>Got your deposit (${deposit}). Track your order and upload mold photos here:</p>
       <p><a href="${link}">${link}</a></p>
+      ${kitImpressionNotice(opts.fulfillment)}
       <p>Bookmark this link. You don't need an account.</p>
     `,
   });

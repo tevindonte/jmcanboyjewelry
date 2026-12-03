@@ -35,10 +35,11 @@ export async function POST(request: Request) {
   const customRequest = Boolean(parsed.data.customRequest);
   const settings = await getSettings();
   const tier = await resolvePublicTier();
+  // Grill only. Checkout adds the kit fee when we provide materials.
   const estimate = calculateEstimate({
     arch: parsed.data.arch,
     teeth: parsed.data.teeth,
-    fulfillment: 'local_impression',
+    fulfillment: 'dentist_scan',
     tier,
     appliedSpot: settings.applied_spot,
     metal,

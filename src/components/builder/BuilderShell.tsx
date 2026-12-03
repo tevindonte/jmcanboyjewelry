@@ -96,10 +96,15 @@ export function BuilderShell({
         <BuilderControls tier={tier} appliedSpot={appliedSpot} />
         <SaveDesignPanel siteMode={siteMode} />
         <p className="text-sm text-text-muted">
-          Local in <span className="text-silver">{siteConfig.location}</span>? You can skip the
-          mail kit and get your impression in person. Choose that at checkout.{' '}
+          Meeting us in <span className="text-silver">{siteConfig.location}</span>? You still take
+          your own impression. We can coach you by voice, but you place the tray. We do not place
+          or hold it. Choose that at checkout.{' '}
           <Link href="/kit" className="text-silver underline-offset-2 hover:underline">
             Kit
+          </Link>
+          .{' '}
+          <Link href="/disclaimer" className="text-silver underline-offset-2 hover:underline">
+            Disclaimer &amp; Care
           </Link>
           .
         </p>

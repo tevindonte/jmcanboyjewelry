@@ -43,8 +43,9 @@ export default function AboutPage() {
             Based in {siteConfig.location}.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            TODO: Replace with local details — in-person impressions, shipping from here, anything
-            else customers should know about location.
+            TODO: Replace with local details — meeting customers in person (they still take their
+            own impression), shipping from here, anything else customers should know about
+            location.
           </p>
         </section>
       </main>

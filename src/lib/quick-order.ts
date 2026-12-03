@@ -117,7 +117,7 @@ export const QUICK_STYLES: {
   label: string;
   description: string;
 }[] = [
-  { id: 'plain', label: 'Plain', description: 'Full cap — classic solid cover.' },
+  { id: 'plain', label: 'Plain', description: 'Full cap, classic solid cover.' },
   { id: 'window', label: 'Window', description: 'Open face with a rim around your tooth.' },
   { id: 'deepcut', label: 'Deep cut', description: 'Low cut with horizontal grooves.' },
   {

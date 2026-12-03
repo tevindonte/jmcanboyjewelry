@@ -30,16 +30,16 @@ export const siteConfig = {
   tiktokClips: [
     {
       id: '7693211770051120398',
-      title: 'Part 1 — making grills for friends',
+      title: 'Part 1: making grills for friends',
       caption:
-        'Part 1 of a series making custom grills for friends. Bench process, not the finished piece — 400k+ views.',
+        'Part 1 of a series making custom grills for friends. Bench process, not the finished piece. 400k+ views.',
       viewsLabel: '400k+ views',
     },
     {
       id: '7709900949640301837',
       title: 'Self-taught grill maker · Westchester NY',
       caption:
-        'Self-taught maker based in Westchester, NY — first grills and the story behind the work. 40k+ views.',
+        'Self-taught maker based in Westchester, NY. First grills and the story behind the work. 40k+ views.',
       viewsLabel: '40k+ views',
     },
   ] as const,

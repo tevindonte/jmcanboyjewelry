@@ -264,7 +264,7 @@ export function buildQuoteEmailText(opts: {
     maximumFractionDigits: 2,
   });
   return [
-    `Hi — here's your quote from JMCANBOY Jewelry.`,
+    `Hi, here's your quote from JMCANBOY Jewelry.`,
     '',
     `Price: ${price}`,
     `Metal: ${quoteMetalLabel(opts.metal)}`,
@@ -274,7 +274,7 @@ export function buildQuoteEmailText(opts: {
     `Metal cost is paid upfront (with your deposit / payment schedule).`,
     `Full terms will be emailed to you with the invoice.`,
     '',
-    `— JMCANBOY Jewelry`,
+    `JMCANBOY Jewelry`,
   ].join('\n');
 }
 

@@ -74,7 +74,7 @@ export default function KitPage() {
             height={1080}
           />
           <figcaption className="border-t border-border px-3 py-2 text-xs text-steel">
-            Visual guide — follow the numbered steps on this page for set times and return
+            Visual guide. Follow the numbered steps on this page for set times and return
             shipping.
           </figcaption>
         </figure>
@@ -104,7 +104,7 @@ export default function KitPage() {
           After your deposit is paid, upload mold photos from the order link we email you (not this
           page). To design a set, go to{' '}
           <Link href="/build" className="text-silver underline">
-            Build
+            Design Your Grillz
           </Link>
           .
         </p>

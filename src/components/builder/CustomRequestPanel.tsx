@@ -23,7 +23,7 @@ export function CustomRequestPanel() {
           <span className="font-medium">Something else / custom request</span>
           <span className="mt-0.5 block text-xs font-normal text-steel">
             Don&apos;t see your style? Permanent-cut look, mixed metals, stones later,
-            or anything not listed — describe it and we&apos;ll quote.
+            or anything not listed. Describe it and we&apos;ll quote.
           </span>
         </span>
       </label>
@@ -53,7 +53,7 @@ export function CustomRequestPanel() {
             />
           </label>
           <p className="text-xs text-steel">
-            Removable jewelry only. Custom requests are quote-only — no online deposit until
+            Removable jewelry only. Custom requests are quote-only. No online deposit until
             we confirm price.
           </p>
         </div>

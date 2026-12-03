@@ -38,7 +38,7 @@ export function SiteFooter() {
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-text-muted" aria-label="Footer">
           <Link href="/build" className="hover:text-silver">
-            Build
+            Design Your Grillz
           </Link>
           <Link href="/kit" className="hover:text-silver">
             Kit

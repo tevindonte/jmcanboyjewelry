@@ -95,8 +95,8 @@ export function QuickConfirmPreview3D() {
           <StaticPreviewPlaceholder
             label={
               use2dFallback && !webglFailed
-                ? '2D chart below — simpler preview on this device'
-                : '2D chart below — 3D unavailable'
+                ? '2D chart below. Simpler preview on this device'
+                : '2D chart below. 3D unavailable'
             }
           />
           <p className="text-xs text-steel">

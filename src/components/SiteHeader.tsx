@@ -19,7 +19,7 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-5 text-sm text-text-muted" aria-label="Main">
           <Link href="/build" className="hover:text-silver-bright transition-colors">
-            Build
+            Design Your Grillz
           </Link>
           <Link href="/kit" className="hover:text-silver-bright transition-colors">
             Kit

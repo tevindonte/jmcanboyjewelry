@@ -18,15 +18,15 @@ const STEPS = [
 const FAQ = [
   {
     q: 'What do you make?',
-    a: `Custom removable grillz in sterling silver (.925), made from your mold so they fit your teeth. Sold by the tooth — top, bottom, or both. Common sets: top 6, top 8, 6 on 6, 8 on 8. Gold and platinum are by quote. Hand-finished and polished. Not dental work, not permanent / fixed grills.`,
+    a: `Custom removable grillz in sterling silver (.925), made from your mold so they fit your teeth. Sold by the tooth: top, bottom, or both. Common sets: top 6, top 8, 6 on 6, 8 on 8. Gold and platinum are by quote. Hand-finished and polished. Not dental work, not permanent / fixed grills.`,
   },
   {
     q: 'What styles and silver prices?',
-    a: `Plain (full cap) $${pricing.perTooth.plain}/tooth. Window (open face with a rim) $${pricing.perTooth.window}/tooth. Deep cut (horizontal grooves) $${pricing.perTooth.deepcut}/tooth. Mix styles on one set — priced by tooth. Minimum order $${pricing.minimumOrder}. Other custom looks: save a custom request and we email a quote.`,
+    a: `Plain (full cap) $${pricing.perTooth.plain}/tooth. Window (open face with a rim) $${pricing.perTooth.window}/tooth. Deep cut (horizontal grooves) $${pricing.perTooth.deepcut}/tooth. Mix styles on one set, priced by tooth. Minimum order $${pricing.minimumOrder}. Other custom looks: save a custom request and we email a quote.`,
   },
   {
     q: 'What about gold, platinum, plating, or stones?',
-    a: 'Sterling silver is ready to order online. Gold and platinum are quoted per order (price depends on metal weight — we email a quote after you save a design; metal cost is paid upfront). Gold plating and stones (diamond, CZ, moissanite, etc.) are upon request only — ask and we follow up; no online price for those.',
+    a: 'Sterling silver is ready to order online. Gold and platinum are quoted per order (price depends on metal weight, and we email a quote after you save a design; metal cost is paid upfront). Gold plating and stones (diamond, CZ, moissanite, etc.) are upon request only. Ask and we follow up. There is no online price for those.',
   },
   {
     q: 'Do you do diamond cuts, trillion cuts, starburst, or star dust?',
@@ -38,11 +38,11 @@ const FAQ = [
   },
   {
     q: 'How does the deposit and kit fee work?',
-    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit when we provide kit materials (mailed or in person). The kit is charged on top of the grill, not credited. Example — top 6 plain ($${6 * (pricing.perTooth.plain ?? 50)}) with a kit: deposit $${150 + (pricing.kitFee ?? 35)} ($${150} + $${pricing.kitFee}), balance $150. A dentist scan has no kit fee, unless we provide kit materials. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
+    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit when we provide kit materials (mailed or in person). The kit is charged on top of the grill, not credited. Example: top 6 plain ($${6 * (pricing.perTooth.plain ?? 50)}) with a kit: deposit $${150 + (pricing.kitFee ?? 35)} ($${150} + $${pricing.kitFee}), balance $150. A dentist scan has no kit fee, unless we provide kit materials. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
   },
   {
     q: 'How does the mail kit and return label work?',
-    a: `The kit is $${pricing.kitFee}, charged on top of the grill (not credited). The same fee applies when we provide kit materials in person. The kit and the prepaid return label can arrive separately: the label is emailed as a PDF, or as a QR code the Post Office can print if you have no printer. Put the impression in the kit's box or a padded envelope, stick on the label, drop it off at USPS — you don't pay to ship it back. Mail it back within a day or two of taking the impression. A dentist scan has no kit fee, unless we provide kit materials.`,
+    a: `The kit is $${pricing.kitFee}, charged on top of the grill (not credited). The same fee applies when we provide kit materials in person. The kit and the prepaid return label can arrive separately: the label is emailed as a PDF, or as a QR code the Post Office can print if you have no printer. Put the impression in the kit's box or a padded envelope, stick on the label, drop it off at USPS. You don't pay to ship it back. Mail it back within a day or two of taking the impression. A dentist scan has no kit fee, unless we provide kit materials.`,
   },
   {
     q: 'Do I need a dentist?',
@@ -54,11 +54,11 @@ const FAQ = [
   },
   {
     q: 'How long does it take?',
-    a: 'About 2 to 3 weeks from when the kit ships, depending on shipping both ways. That is an estimate, not a guarantee — no rush or event-date promises. If you have a date, tell us and we will say honestly whether it is realistic.',
+    a: 'About 2 to 3 weeks from when the kit ships, depending on shipping both ways. That is an estimate, not a guarantee. No rush or event-date promises. If you have a date, tell us and we will say honestly whether it is realistic.',
   },
   {
     q: 'Can I eat or sleep in them?',
-    a: 'No. Take them out to eat and sleep. Clean with warm soapy water and a soft toothbrush; shine with a silver polishing cloth. Sterling can tarnish over time. Gold and platinum do not tarnish like sterling — same gentle cleaning, same out-for-meals-and-sleep rule. More on the care page.',
+    a: 'No. Take them out to eat and sleep. Clean with warm soapy water and a soft toothbrush; shine with a silver polishing cloth. Sterling can tarnish over time. Gold and platinum do not tarnish like sterling. Same gentle cleaning, same out-for-meals-and-sleep rule. More on the care page.',
   },
   {
     q: 'What if the impression or piece has a problem?',
@@ -68,7 +68,7 @@ const FAQ = [
     ? [
         {
           q: 'Is there an early-client discount?',
-          a: `Yes — a limited early-client discount (${pricing.founding.discountPercent}% off) while founding slots remain. It requires consent to film and post your impression, fit, and results. Details are on the Terms page and at checkout.`,
+          a: `Yes. A limited early-client discount (${pricing.founding.discountPercent}% off) while founding slots remain. It requires consent to film and post your impression, fit, and results. Details are on the Terms page and at checkout.`,
         },
       ]
     : []),
@@ -102,16 +102,19 @@ export default async function HomePage() {
               </p>
               <p className="mt-4 max-w-md text-base text-text-muted sm:text-lg">
                 Pick your teeth. Pay a deposit on silver. Send your mold. Removable jewelry
-                only — plating and stones upon request.
+                only. Plating and stones upon request.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   href="/build"
                   className="rounded-md bg-silver-bright px-6 py-3 text-sm font-semibold text-bg hover:bg-silver"
                 >
-                  Build
+                  Design Your Grillz
                 </Link>
               </div>
+              <p className="mt-3 text-sm text-text-muted">
+                Free to design. No payment until you approve your quote.
+              </p>
             </div>
             <div className="order-2 relative isolate flex h-[min(88vw,520px)] min-h-[360px] w-full min-w-0 items-center justify-center self-center bg-transparent pb-4 lg:h-[min(68vh,620px)] lg:max-h-[calc(100dvh-8rem)] lg:pb-0">
               <HeroGrill />
@@ -150,7 +153,7 @@ export default async function HomePage() {
                 Watch the work
               </h2>
               <p className="mt-2 max-w-xl text-text-muted">
-                Real bench clips from TikTok — process and the maker story, not ads.
+                Real bench clips from TikTok: process and the maker story, not ads.
               </p>
               <ul className="mt-10 grid justify-items-center gap-10 sm:grid-cols-2 sm:justify-items-stretch sm:gap-8">
                 {siteConfig.tiktokClips.map((clip) => (

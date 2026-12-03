@@ -219,7 +219,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
       await navigator.clipboard.writeText(text);
       setMsg('Quote email text copied');
     } catch {
-      setMsg('Could not copy — select and copy manually below');
+      setMsg('Could not copy. Select and copy manually below');
       window.prompt('Copy quote email text:', text);
     }
   }
@@ -306,7 +306,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
         </label>
         {needsSpot && (
           <label className="block text-sm text-text-muted sm:col-span-2">
-            Spot $/troy oz (from config — editable)
+            Spot $/troy oz (from config, editable)
             <input
               value={spot}
               onChange={(e) => setSpot(e.target.value)}
@@ -327,7 +327,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
           <input
             value={foundryCasting}
             onChange={(e) => setFoundryCasting(e.target.value)}
-            placeholder="Optional — replaces formula casting"
+            placeholder="Optional. Replaces formula casting"
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />
         </label>
@@ -341,7 +341,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />
           <span className="mt-1 block text-xs text-steel">
-            Optional add-on for cuts &amp; textures — estimate until tested.
+            Optional add-on for cuts &amp; textures. Estimate until tested.
           </span>
         </label>
         <label className="block text-sm text-text-muted sm:col-span-2">

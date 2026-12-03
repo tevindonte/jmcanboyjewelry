@@ -126,7 +126,7 @@ export async function POST(
         subject: `Dentist scan uploaded · ${order.name}`,
         summaryLines: [
           `Customer: ${order.name} <${order.email}>`,
-          `Dentist 3D scan uploaded (${storedName}, ${(raw.byteLength / (1024 * 1024)).toFixed(1)} MB). Download only from admin — no file URL in this email.`,
+          `Dentist 3D scan uploaded (${storedName}, ${(raw.byteLength / (1024 * 1024)).toFixed(1)} MB). Download only from admin. No file URL in this email.`,
         ],
         linkPath: adminOrderPath(order.$id),
       });

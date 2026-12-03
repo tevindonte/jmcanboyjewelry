@@ -180,7 +180,7 @@ export function CheckoutForm({
               checked={fulfillment === 'kit_mail'}
               onChange={() => setFulfillment('kit_mail')}
             />
-            Mail me an impression kit — I place the tray
+            Mail me an impression kit. I place the tray
             {pricing.kitFee != null && (
               <span className="text-xs text-steel">(+${pricing.kitFee} in deposit)</span>
             )}
@@ -193,7 +193,7 @@ export function CheckoutForm({
               checked={fulfillment === 'local_impression'}
               onChange={() => setFulfillment('local_impression')}
             />
-            Meet in person ({siteConfig.location}) — I place the tray
+            Meet in person ({siteConfig.location}). I place the tray
             {pricing.kitFee != null && (
               <span className="text-xs text-steel">(+${pricing.kitFee} kit materials)</span>
             )}

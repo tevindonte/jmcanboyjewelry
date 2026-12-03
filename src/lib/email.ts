@@ -216,7 +216,7 @@ export async function sendQuoteRequestAck(opts: { to: string; name?: string }) {
     html: `
       <p>${greeting}</p>
       <p>Got your design. I'll review it and email you a quote.</p>
-      <p>— ${escapeHtml(siteConfig.brandName)}</p>
+      <p>${escapeHtml(siteConfig.brandName)}</p>
     `,
   });
 }

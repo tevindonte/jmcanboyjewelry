@@ -271,7 +271,7 @@ export function BuilderControls({
           }))}
         />
         <p className="mt-2 text-xs text-steel">
-          Removable jewelry only — not dental gold, not permanent. Gold and platinum by quote.
+          Removable jewelry only. Not dental gold, not permanent. Gold and platinum by quote.
           Plating and stones (diamond, CZ, moissanite, etc.) upon request.
         </p>
         {metal === 'gold' && (
@@ -450,7 +450,7 @@ export function BuilderControls({
               {formatCents(estimate.totalCents ?? 0)}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-steel">
-              Silver base above · {CUTS_QUOTE_NOTE}. Save &amp; request quote — no online
+              Silver base above · {CUTS_QUOTE_NOTE}. Save &amp; request quote. No online
               checkout for cuts.
             </p>
           </>
@@ -461,7 +461,7 @@ export function BuilderControls({
                 <p className="font-display text-xl text-silver-bright">Upon request</p>
                 <p className="mt-2 text-sm leading-relaxed text-steel">
                   {customRequest
-                    ? 'Custom request — save your notes and we will email a price.'
+                    ? 'Custom request. Save your notes and we will email a price.'
                     : 'Gold plating is upon request. Save your design and we will email a price. Stones upon request.'}
                 </p>
               </>

@@ -82,7 +82,7 @@ describe('admin-notify', () => {
     const body = buildAdminNotifyBody({
       summaryLines: [
         'Customer: Tevin <tev@example.com>',
-        'Mold photos uploaded. Review in admin — no photo URLs in this email.',
+        'Mold photos uploaded. Review in admin. No photo URLs in this email.',
         'Dentist scan uploaded. Download only from admin.',
       ],
       linkUrl: 'https://jmcanboyjewelry.com/admin/orders/ord_xyz',

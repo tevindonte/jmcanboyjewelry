@@ -20,7 +20,7 @@ export default function AboutPage() {
             Who makes this
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-text-muted">
-            TODO: Replace with maker intro — background, why you started, what customers should
+            TODO: Replace with maker intro. Background, why you started, what customers should
             know about working with you.
           </p>
         </section>
@@ -30,7 +30,7 @@ export default function AboutPage() {
             How it&apos;s made
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-text-muted">
-            TODO: Replace with a short process overview — impression/scan, design, cast, finish —
+            TODO: Replace with a short process overview (impression/scan, design, cast, finish)
             in your own words (not a duplicate of the homepage steps list).
           </p>
         </section>
@@ -43,7 +43,7 @@ export default function AboutPage() {
             Based in {siteConfig.location}.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            TODO: Replace with local details — meeting customers in person (they still take their
+            TODO: Replace with local details: meeting customers in person (they still take their
             own impression), shipping from here, anything else customers should know about
             location.
           </p>

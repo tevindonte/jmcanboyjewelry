@@ -102,7 +102,7 @@ export async function POST(
           subject: `Mold photos uploaded · ${order.name}`,
           summaryLines: [
             `Customer: ${order.name} <${order.email}>`,
-            `Mold photos uploaded (${siteConfig.moldPhotoCount} max set). Review in admin — no photo URLs in this email.`,
+            `Mold photos uploaded (${siteConfig.moldPhotoCount} max set). Review in admin. No photo URLs in this email.`,
           ],
           linkPath: adminOrderPath(order.$id),
         });

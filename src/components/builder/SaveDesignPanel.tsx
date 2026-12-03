@@ -120,7 +120,7 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
     ? 'Save & request quote'
     : siteMode === 'closed'
       ? 'Save design'
-      : 'Continue to deposit';
+      : 'Pay Deposit';
 
   return (
     <div className="space-y-3 rounded-lg border border-border bg-bg-elevated p-4">

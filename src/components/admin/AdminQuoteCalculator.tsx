@@ -129,7 +129,7 @@ export function AdminQuoteCalculator() {
         </label>
         {needsSpot && (
           <label className="block text-sm text-text-muted sm:col-span-2">
-            Spot $/troy oz (manual — no live feed)
+            Spot $/troy oz (manual, no live feed)
             <input
               value={spot}
               onChange={(e) => setSpot(e.target.value)}
@@ -223,7 +223,7 @@ export function AdminQuoteCalculator() {
               <div className="col-span-2">
                 <dt className="text-text-muted">Vs competitor</dt>
                 <dd>
-                  {money(result.competitorPriceUsd)} —{' '}
+                  {money(result.competitorPriceUsd)},{' '}
                   {result.formulaPrice <= result.competitorPriceUsd
                     ? `${money(result.competitorPriceUsd - result.formulaPrice)} under`
                     : `${money(result.formulaPrice - result.competitorPriceUsd)} over`}

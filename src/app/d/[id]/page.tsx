@@ -44,12 +44,12 @@ export default async function DesignSharePage({
   const custom = toPublicCustom(parseCustomJson(design.custom_json));
   const quoteOnly = Boolean(custom?.enabled) || isQuoteOnlyMetal(metal);
   const cta = quoteOnly
-    ? { href: `/build`, label: 'Build yours & request a quote' }
+    ? { href: `/build`, label: 'Design Your Grillz' }
     : settings.site_mode === 'closed'
-      ? { href: `/build`, label: 'Build yours' }
+      ? { href: `/build`, label: 'Design Your Grillz' }
       : {
           href: `/checkout?design=${design.$id}`,
-          label: 'Continue to deposit',
+          label: 'Pay Deposit',
         };
 
   const metalLabel = pricing.metals[metal].label;
@@ -84,10 +84,10 @@ export default async function DesignSharePage({
         {quoteOnly && (
           <p className="mt-2 text-sm text-steel">
             {custom?.enabled
-              ? 'Custom request — quoted per order.'
+              ? 'Custom request. Quoted per order.'
               : metal === 'plating'
-                ? 'Gold plating is upon request — save your design and we will email a price. Stones upon request.'
-                : `${pricing.metals[metal].shortLabel} is quoted per order — not dental gold, not permanent. Plating and stones upon request.`}{' '}
+                ? 'Gold plating is upon request. Save your design and we will email a price. Stones upon request.'
+                : `${pricing.metals[metal].shortLabel} is quoted per order. Not dental gold, not permanent. Plating and stones upon request.`}{' '}
             Save from the builder and we will email a price.
           </p>
         )}

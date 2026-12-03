@@ -12,7 +12,7 @@ export default function ContactPage() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-lg px-4 py-16 outline-none">
         <h1 className="font-display text-3xl font-bold text-silver-bright">Contact</h1>
         <p className="mt-3 text-text-muted">
-          Questions about a set, a quote, or an order? Send a note — or email / call directly.
+          Questions about a set, a quote, or an order? Send a note, or email / call directly.
         </p>
         <p className="mt-2 space-y-1 text-sm text-steel">
           <a

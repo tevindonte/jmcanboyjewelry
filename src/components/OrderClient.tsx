@@ -20,8 +20,8 @@ type ScanInfo = {
 };
 
 function fulfillmentLabel(fulfillment: string) {
-  if (fulfillment === 'kit_mail') return 'Mailed kit — you place the tray';
-  if (fulfillment === 'local_impression') return 'In person — you place the tray';
+  if (fulfillment === 'kit_mail') return 'Mailed kit. You place the tray';
+  if (fulfillment === 'local_impression') return 'In person. You place the tray';
   if (fulfillment === 'dentist_scan') return 'Dentist scan';
   return fulfillment.replace(/_/g, ' ');
 }

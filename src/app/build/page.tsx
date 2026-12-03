@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { BuildExperience } from '@/components/builder/BuildExperience';
 import { getFoundingSlotsRemaining, getSettings } from '@/lib/settings';
 
-export const metadata = { title: 'Build' };
+export const metadata = { title: 'Design Your Grillz' };
 
 const NOTICES: Record<string, string> = {
   waitlist: 'We are accepting orders. Pick your teeth and reserve with your email.',

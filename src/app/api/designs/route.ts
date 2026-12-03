@@ -192,20 +192,20 @@ export async function POST(request: Request) {
     let error = 'Could not save design';
     if (/paused|suspended|disabled/i.test(message)) {
       error =
-        'Could not save design — Appwrite project looks paused or unavailable. Unpause it in the Appwrite console, then try again.';
+        'Could not save design. Appwrite project looks paused or unavailable. Unpause it in the Appwrite console, then try again.';
     } else if (
       /unknown attribute|Invalid document structure|Attribute not found|custom_json|metal/i.test(
         message,
       )
     ) {
       error =
-        'Could not save design — Appwrite designs table is missing a required column (metal and/or custom_json). Add them or run npm run setup:appwrite.';
+        'Could not save design. Appwrite designs table is missing a required column (metal and/or custom_json). Add them or run npm run setup:appwrite.';
     } else if (/Missing Appwrite|credentials|unauthorized|401|403/i.test(message)) {
       error =
-        'Could not save design — Appwrite credentials on the server look wrong or missing. Check Render env vars.';
+        'Could not save design. Appwrite credentials on the server look wrong or missing. Check Render env vars.';
     } else if (/database_not_found|Database with the requested ID/i.test(message)) {
       error =
-        'Could not save design — Appwrite database ID on the server does not match. Set APPWRITE_DATABASE_ID to your real database ID.';
+        'Could not save design. Appwrite database ID on the server does not match. Set APPWRITE_DATABASE_ID to your real database ID.';
     }
 
     return NextResponse.json(

@@ -99,7 +99,7 @@ export function QuickConfirmTeethChart({
   return (
     <div className="space-y-4 rounded-md border border-border bg-bg-elevated/30 p-3 sm:p-4">
       <p className="text-sm text-text-muted">
-        Confirm your teeth — tap to add or remove. Price updates live.
+        Confirm your teeth. Tap to add or remove. Price updates live.
       </p>
       {both && (
         <div

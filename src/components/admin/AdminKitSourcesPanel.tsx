@@ -66,7 +66,7 @@ export function AdminKitSourcesPanel({ compact }: { compact?: boolean }) {
             Kit sources
           </h1>
           <p className="mt-2 text-sm text-text-muted">
-            Admin only. Seller names stay here — never on customer pages.
+            Admin only. Seller names stay here, never on customer pages.
           </p>
         </div>
       )}

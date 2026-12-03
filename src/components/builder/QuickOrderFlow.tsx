@@ -1166,7 +1166,7 @@ export function QuickOrderFlow({
           {somethingElse ? (
             <div className="space-y-3">
               <p className="text-sm text-text-muted">
-                Single tooth, fangs, names, bars, mixed sets — tell us what you want. We&apos;ll
+                Single tooth, fangs, names, bars, mixed sets. Tell us what you want. We&apos;ll
                 follow up with a quote. Minimum order ${pricing.minimumOrder}.
               </p>
               <label className="block text-sm text-text-muted">

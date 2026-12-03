@@ -37,8 +37,8 @@ export default function TermsPage() {
           with you.
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          When we provide kit materials — a mailed kit, or materials when we meet in{' '}
-          {siteConfig.location} — we add a ${pricing.kitFee ?? 35} kit fee inside your deposit,
+          When we provide kit materials, a mailed kit or materials when we meet in{' '}
+          {siteConfig.location}, we add a ${pricing.kitFee ?? 35} kit fee inside your deposit,
           charged on top of the grill price (not credited). That kit fee is non-refundable once the
           kit ships or we hand you the materials. A dentist scan has no kit fee, unless we provide
           kit materials.

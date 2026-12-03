@@ -29,7 +29,7 @@ export const defaultKitSources: KitSource[] = [
     url: 'https://www.ebay.com/itm/358900490371?var=626863986712',
     seenPriceUsd: 14.96,
     deliveryNote: 'Free 2–4 day delivery (as last checked)',
-    sellerNote: 'Seller OROAX (99.8% positive) — admin only',
+    sellerNote: 'Seller OROAX (99.8% positive), admin only',
     notes:
       '2 putty sets + 1 pair Large trays. Price last checked 2026-11-24. Ship directly to customer address at checkout; use a gift or no-price slip if offered.',
   },
@@ -40,17 +40,17 @@ export const defaultKitSources: KitSource[] = [
     url: 'https://www.ebay.com/itm/358900490371?var=626863986711',
     seenPriceUsd: 14.96,
     deliveryNote: 'Free 2–4 day delivery (as last checked)',
-    sellerNote: 'Seller OROAX (99.8% positive) — admin only',
+    sellerNote: 'Seller OROAX (99.8% positive), admin only',
     notes:
       '2 putty sets + 1 pair Medium trays. Price last checked 2026-11-24. Ship directly to customer address at checkout; use a gift or no-price slip if offered.',
   },
   {
     id: 'walmart_backup',
-    label: 'Backup — Walmart NORZERO 2-set',
+    label: 'Backup: Walmart NORZERO 2-set',
     url: '',
     seenPriceUsd: null,
     deliveryNote: '',
-    sellerNote: 'Walmart NORZERO 2-set — fill URL when found',
+    sellerNote: 'Walmart NORZERO 2-set. Fill URL when found',
     notes: 'Backup option. Add product URL when available.',
   },
 ];

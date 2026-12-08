@@ -4,11 +4,14 @@ import { useMemo, useState } from 'react';
 import {
   buildQuoteEmailText,
   calculateQuote,
+  deepCutTeethForSchedule,
   isGoldSpotStale,
   quoteMetalLabel,
   resolveBallparkMetal,
+  silverSiteSellUsd,
   summarizeTeethStyles,
   volumeCm3ForTeeth,
+  type SiteSellFinish,
 } from '@/lib/quote';
 import {
   GOLD_SPOT_STALE_DAYS,
@@ -56,6 +59,8 @@ export type DesignQuotePrefill = {
   customNotes?: string;
   contactHandle?: string;
   cuts?: CutTextureId[];
+  finish?: SiteSellFinish | null;
+  stones?: boolean;
 };
 
 function initialMetal(prefill: DesignQuotePrefill): QuoteMetalId {
@@ -102,8 +107,9 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
       ? String(prefill.finalQuote.inputs.foundryCastingUsd)
       : '',
   );
-  const [sellPrice, setSellPrice] = useState(
-    prefill.finalQuote ? String(prefill.finalQuote.priceUsd) : '',
+  /** Null follows the site schedule (silver) or the formula (everything else) until edited. */
+  const [sellDraft, setSellDraft] = useState<string | null>(
+    prefill.finalQuote ? String(prefill.finalQuote.priceUsd) : null,
   );
   const [quoteNotes, setQuoteNotes] = useState(prefill.finalQuote?.notes ?? '');
   const [textureLabor, setTextureLabor] = useState('');
@@ -143,6 +149,21 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
       ? Math.max(0, Number(textureLabor))
       : 0;
   const formulaWithLabor = (result?.formulaPrice ?? 0) + laborUsd;
+  const siteSell =
+    metal === 'silver' && !prefill.stones
+      ? silverSiteSellUsd({
+          teeth: Number(teeth),
+          deepCutCount: deepCutTeethForSchedule(prefill.teeth, Number(teeth)),
+          finish: prefill.finish ?? 'polished',
+        })
+      : null;
+  const sellPrice =
+    sellDraft ??
+    (siteSell != null
+      ? String(siteSell + laborUsd)
+      : result
+        ? String(formulaWithLabor)
+        : '');
   const effectiveSell =
     sellPrice.trim() && Number.isFinite(Number(sellPrice))
       ? Number(sellPrice)
@@ -155,10 +176,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
     setBusy(true);
     setMsg(null);
     try {
-      const priceUsd =
-        sellPrice.trim() && Number.isFinite(Number(sellPrice))
-          ? Number(sellPrice)
-          : result.formulaPrice + laborUsd;
+      const priceUsd = effectiveSell;
       const notesWithCuts = [
         quoteNotes.trim(),
         cutsLabel ? `${CUTS_GROUP_LABEL}: ${cutsLabel}` : '',
@@ -195,7 +213,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Save failed');
       setSavedFinal(data.custom?.finalQuote ?? null);
-      setSellPrice(String(priceUsd));
+      setSellDraft(String(priceUsd));
       setMsg('Final quote saved on design');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Save failed');
@@ -206,10 +224,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
 
   async function copyEmailText() {
     if (!result) return;
-    const priceUsd =
-      sellPrice.trim() && Number.isFinite(Number(sellPrice))
-        ? Number(sellPrice)
-        : result.formulaPrice + laborUsd;
+    const priceUsd = effectiveSell;
     const text = buildQuoteEmailText({
       priceUsd,
       metal,
@@ -348,7 +363,7 @@ export function AdminDesignQuotePanel({ prefill }: { prefill: DesignQuotePrefill
           Quote / sell price ($)
           <input
             value={sellPrice}
-            onChange={(e) => setSellPrice(e.target.value)}
+            onChange={(e) => setSellDraft(e.target.value)}
             placeholder={result ? String(formulaWithLabor) : ''}
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />

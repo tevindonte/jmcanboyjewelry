@@ -7,6 +7,7 @@ import { isQuoteOnlyMetal, pricing, type MetalId, type ToothStyle } from './pric
 import {
   calculateEstimate,
   formatCents,
+  silverGrillUsd,
   type EstimateResult,
   type TeethMap,
   type ToothId,
@@ -133,8 +134,16 @@ export const QUICK_FINISHES: {
   description: string;
 }[] = [
   { id: 'polished', label: 'Polished', description: 'Bright sterling finish.' },
-  { id: 'black', label: 'Black finish', description: 'Upon request.' },
-  { id: 'gold_plated', label: 'Gold plated', description: 'Upon request.' },
+  {
+    id: 'black',
+    label: 'Black finish',
+    description: `Upon request. About $${pricing.finishAddOnUsd.black} on the silver price.`,
+  },
+  {
+    id: 'gold_plated',
+    label: 'Gold plated',
+    description: `Upon request. About $${pricing.finishAddOnUsd.gold_plated} on the silver price.`,
+  },
 ];
 
 export const FINISH_WEAR_NOTE =
@@ -542,7 +551,7 @@ export function estimateQuickOrderFromTeeth(opts: {
 
 /**
  * Grill / due-today / rest for the default mailed-kit path.
- * Example Top 6 plain silver: grill $300, due today $185, rest $150.
+ * Example Top 6 plain silver: grill $320, due today $195, rest $160.
  */
 export function quickOrderKitDepositSummary(opts: {
   setId?: QuickSetId | null;
@@ -589,13 +598,8 @@ export function quickSetAriaLabel(
   } else if (estimate?.priced && estimate.totalCents != null) {
     parts.push(formatCents(estimate.totalCents));
   } else if (style && metal === 'silver') {
-    // style is narrowed past 'stones' above; only priced tooth styles remain
-    const unit = pricing.perTooth[style];
-    if (unit != null) {
-      const raw = unit * set.toothCount;
-      const dollars = Math.max(raw, pricing.minimumOrder ?? raw);
-      parts.push(`$${dollars}`);
-    }
+    const dollars = silverGrillUsd(set.toothCount, style === 'deepcut' ? set.toothCount : 0);
+    if (dollars != null) parts.push(`$${dollars}`);
   }
   return parts.join(', ');
 }

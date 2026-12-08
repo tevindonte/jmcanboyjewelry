@@ -49,7 +49,7 @@ Free web services **sleep when idle** — first hit after sleep is slow. No cron
 
 ## Confirmed pricing
 
-$50 / $55 / $60 · min $150 · kit $35 (not credited) · spot ref $40.68 · gold/platinum by quote
+Silver by tooth count ($150 for 1–2, $500 for 6 on 6, $620 for 8 on 8). Window matches plain. Deep cut +$5/tooth, max +$40. Black +$25 and gold plating +$35 stay upon request. Min $150 · kit $35 (not credited) · gold/platinum by quote
 
 ## Scripts
 

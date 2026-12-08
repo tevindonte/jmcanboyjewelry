@@ -1,18 +1,40 @@
 /**
- * Customer-facing prices — confirmed Oct 2026.
+ * Customer-facing silver prices — market reprice Dec 7, 2026.
+ * Price is by total teeth, not a flat per-tooth rate.
  * gramsPerTooth still TODO(owner) from Blender volumes.
+ * Spot pass-through does not change this schedule until grams are set.
  */
 export const pricing = {
   currency: 'usd' as const,
-  /** Regular unit prices in USD at spotReference. Confirmed. */
-  perTooth: {
-    plain: 50,
-    window: 55,
-    deepcut: 60,
-  } as { plain: number | null; window: number | null; deepcut: number | null },
   /**
-   * Minimum after founding discount. Confirmed: $150 ≈ 3 plain at regular.
+   * Silver grill price in USD by total teeth (plain or window).
+   * Index is the tooth count. 1 and 2 teeth share the $150 minimum.
    */
+  silverByToothCount: [
+    0, 150, 150, 180, 215, 270, 320, 355, 390, 420, 450, 475, 500, 530, 560, 590,
+    620,
+  ] as const,
+  /** Deep cut add-on. Window uses the plain schedule. */
+  deepCutPerToothUsd: 5,
+  deepCutCapUsd: 40,
+  /**
+   * Finish add-ons on silver. Still upon request (not checkout).
+   * Ballpark only: the customer sees this, then sends a request.
+   */
+  finishAddOnUsd: {
+    black: 25,
+    gold_plated: 35,
+  } as const,
+  /**
+   * Old per-tooth rates. Not used for the customer total.
+   * Kept so the admin spot tool still has a shape until grams are set.
+   */
+  perTooth: {
+    plain: null,
+    window: null,
+    deepcut: null,
+  } as { plain: number | null; window: number | null; deepcut: number | null },
+  /** Floor after a founding discount. The 1–2 tooth price is already $150. */
   minimumOrder: 150 as number | null,
   /**
    * Charged in the deposit when we provide kit materials (mailed or in person),
@@ -88,7 +110,7 @@ export const pricing = {
       label: 'Gold plating',
       shortLabel: 'Plating',
       quoteOnly: true as const,
-      hint: 'Upon request',
+      hint: 'Upon request · about $35',
     },
   },
 } as const;

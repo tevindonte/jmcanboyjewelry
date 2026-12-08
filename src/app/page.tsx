@@ -5,6 +5,7 @@ import { HeroGrill } from '@/components/HeroGrill';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { siteConfig } from '@/lib/site.config';
 import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
+import { silverGrillUsd } from '@/lib/pricing';
 
 const STEPS = [
   { title: 'Impression', body: 'You take your own impression, or send a dentist scan.' },
@@ -15,18 +16,23 @@ const STEPS = [
   { title: 'Ship', body: 'Out the door with a care card.' },
 ];
 
+const sixOnSixPlain = silverGrillUsd(12, 0) ?? 0;
+const sixOnSixGrillDeposit = Math.round((sixOnSixPlain * pricing.depositPercent) / 100);
+const sixOnSixDue = sixOnSixGrillDeposit + (pricing.kitFee ?? 0);
+const sixOnSixBalance = sixOnSixPlain - sixOnSixGrillDeposit;
+
 const FAQ = [
   {
     q: 'What do you make?',
-    a: `Custom removable grillz in sterling silver (.925), made from your mold so they fit your teeth. Sold by the tooth: top, bottom, or both. Common sets: top 6, top 8, 6 on 6, 8 on 8. Gold and platinum are by quote. Hand-finished and polished. Not dental work, not permanent / fixed grills.`,
+    a: `Custom removable grillz in sterling silver (.925), made from your mold so they fit your teeth. Priced by how many teeth you pick: top, bottom, or both. Common sets: top 6, top 8, 6 on 6, 8 on 8. Gold and platinum are by quote. Hand-finished and polished. Not dental work, not permanent / fixed grills.`,
   },
   {
     q: 'What styles and silver prices?',
-    a: `Plain (full cap) $${pricing.perTooth.plain}/tooth. Window (open face with a rim) $${pricing.perTooth.window}/tooth. Deep cut (horizontal grooves) $${pricing.perTooth.deepcut}/tooth. Mix styles on one set, priced by tooth. Minimum order $${pricing.minimumOrder}. Other custom looks: save a custom request and we email a quote.`,
+    a: `Silver is priced by the number of teeth, from $${pricing.minimumOrder} for 1 or 2 teeth up to $${silverGrillUsd(16, 0)} for 8 on 8. Plain is a full cap. Window (open face with a rim) is the same price as plain. Deep cut (horizontal grooves) adds $${pricing.deepCutPerToothUsd} a tooth, up to $${pricing.deepCutCapUsd}. A top 6 plain set is $${silverGrillUsd(6, 0)}. A 6 on 6 plain set is $${sixOnSixPlain}. Minimum order $${pricing.minimumOrder}. Black finish is upon request, about $${pricing.finishAddOnUsd.black} on the silver price. Other custom looks: save a custom request and we email a quote.`,
   },
   {
     q: 'What about gold, platinum, plating, or stones?',
-    a: 'Sterling silver is ready to order online. Gold and platinum are quoted per order (price depends on metal weight, and we email a quote after you save a design; metal cost is paid upfront). Gold plating and stones (diamond, CZ, moissanite, etc.) are upon request only. Ask and we follow up. There is no online price for those.',
+    a: `Sterling silver is ready to order online. Gold and platinum are quoted per order (you see a ballpark, then we email the final price; metal cost is paid upfront). Gold plating is upon request, about $${pricing.finishAddOnUsd.gold_plated} on the silver price. Stones (diamond, CZ, moissanite, etc.) are upon request. Ask and we follow up.`,
   },
   {
     q: 'Do you do diamond cuts, trillion cuts, starburst, or star dust?',
@@ -38,7 +44,7 @@ const FAQ = [
   },
   {
     q: 'How does the deposit and kit fee work?',
-    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit when we provide kit materials (mailed or in person). The kit is charged on top of the grill, not credited. Example: top 6 plain ($${6 * (pricing.perTooth.plain ?? 50)}) with a kit: deposit $${150 + (pricing.kitFee ?? 35)} ($${150} + $${pricing.kitFee}), balance $150. A dentist scan has no kit fee, unless we provide kit materials. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
+    a: `Silver: ${pricing.depositPercent}% of the grill, plus $${pricing.kitFee} in that deposit when we provide kit materials (mailed or in person). The kit is charged on top of the grill, not credited. Example: 6 on 6 plain ($${sixOnSixPlain}) with a kit: deposit $${sixOnSixDue} ($${sixOnSixGrillDeposit} + $${pricing.kitFee}), balance $${sixOnSixBalance}. A dentist scan has no kit fee, unless we provide kit materials. Gold and platinum payment terms come with the quote. See Terms for when the deposit / kit fee become non-refundable.`,
   },
   {
     q: 'How does the mail kit and return label work?',

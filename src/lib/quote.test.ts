@@ -5,6 +5,7 @@ import {
   castingCostUsd,
   isGoldSpotStale,
   roundBallparkBand,
+  silverSiteSellUsd,
 } from './quote';
 import { quoteConfig } from './quote.config';
 
@@ -26,6 +27,18 @@ describe('castingCostUsd', () => {
     expect(Math.abs(castingCostUsd('gold10k', 0.82, 3631.2) - 544)).toBeLessThanOrEqual(
       GOLD_TOL,
     );
+  });
+});
+
+describe('silver site sell price', () => {
+  it('opens on the tooth-count schedule', () => {
+    expect(silverSiteSellUsd({ teeth: 12, style: 'plain' })).toBe(500);
+    expect(silverSiteSellUsd({ teeth: 16, style: 'plain' })).toBe(620);
+    expect(silverSiteSellUsd({ teeth: 6, style: 'deepcut' })).toBe(350);
+    expect(silverSiteSellUsd({ teeth: 12, style: 'window' })).toBe(500);
+    expect(silverSiteSellUsd({ teeth: 12, style: 'plain', finish: 'black' })).toBe(525);
+    expect(silverSiteSellUsd({ teeth: 12, style: 'plain', finish: 'gold_plated' })).toBe(535);
+    expect(silverSiteSellUsd({ teeth: 12, style: 'plain', stones: true })).toBeNull();
   });
 });
 

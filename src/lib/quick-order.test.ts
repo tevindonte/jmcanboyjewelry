@@ -101,7 +101,7 @@ describe('quick-order presets match builder designs/prices', () => {
       tier: 'standard',
       appliedSpot: spot,
     });
-    // 4 × $50 = $200 ≥ min
+    // Top 4 plain is $215, above the $150 floor.
     expect(full.totalCents!).toBeGreaterThanOrEqual((pricing.minimumOrder ?? 0) * 100);
   });
 
@@ -133,7 +133,7 @@ describe('quick-order presets match builder designs/prices', () => {
 });
 
 describe('due-today math (Top 6 plain silver + kit)', () => {
-  it('grill $300, due today $185, rest $150', () => {
+  it('grill $320, due today $195, rest $160', () => {
     const summary = quickOrderKitDepositSummary({
       setId: 'top6',
       style: 'plain',
@@ -142,10 +142,10 @@ describe('due-today math (Top 6 plain silver + kit)', () => {
       appliedSpot: spot,
     });
     expect(summary).not.toBeNull();
-    expect(summary!.grillCents).toBe(30000);
+    expect(summary!.grillCents).toBe(32000);
     expect(summary!.kitCents).toBe(3500);
-    expect(summary!.dueTodayCents).toBe(18500);
-    expect(summary!.restCents).toBe(15000);
+    expect(summary!.dueTodayCents).toBe(19500);
+    expect(summary!.restCents).toBe(16000);
   });
 });
 
@@ -386,7 +386,7 @@ describe('custom count steppers (1–8 midline-outward)', () => {
     expect(viaCounts.totalCents).toBe(viaBuilder.totalCents);
   });
 
-  it('shows $150 minimum when total falls under it', () => {
+  it('prices 1 and 2 teeth at the $150 schedule price', () => {
     const one = estimateQuickOrder({
       topCount: 1,
       bottomCount: 0,
@@ -395,7 +395,7 @@ describe('custom count steppers (1–8 midline-outward)', () => {
       tier: 'standard',
       appliedSpot: spot,
     });
-    expect(one.minimumApplied).toBe(true);
+    expect(one.minimumApplied).toBe(false);
     expect(one.totalCents).toBe((pricing.minimumOrder ?? 150) * 100);
 
     const two = estimateQuickOrder({
@@ -406,7 +406,7 @@ describe('custom count steppers (1–8 midline-outward)', () => {
       tier: 'standard',
       appliedSpot: spot,
     });
-    expect(two.minimumApplied).toBe(true);
+    expect(two.minimumApplied).toBe(false);
     expect(two.totalCents).toBe((pricing.minimumOrder ?? 150) * 100);
   });
 

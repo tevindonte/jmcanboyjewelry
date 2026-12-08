@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pricing } from '@/lib/pricing.config';
 import { withFoundingDiscountEnabled } from '@/lib/founding-test-utils';
-import { calculateEstimate, unitPriceUsd, type TeethMap } from '@/lib/pricing';
+import { calculateEstimate, silverGrillUsd, type TeethMap } from '@/lib/pricing';
 
 const spot = pricing.metal.spotReference;
 
@@ -52,7 +52,7 @@ describe('checkout deposit vs price snapshot', () => {
     expect(result.priceSnapshot?.tier).toBe('standard');
   });
 
-  it('founding Top 6 plain with kit: grill 255, deposit 162.50, balance 127.50, total 290', () => {
+  it('founding Top 6 plain with kit: grill 272, deposit 171, balance 136, total 307', () => {
     withFoundingDiscountEnabled(() => {
       const result = calculateEstimate({
         arch: 'top',
@@ -63,11 +63,11 @@ describe('checkout deposit vs price snapshot', () => {
         metal: 'silver',
       });
       expectDepositMatchesSnapshot(result);
-      expect(result.afterDiscountCents).toBe(25500);
+      expect(result.afterDiscountCents).toBe(27200);
       expect(result.kitFeeCents).toBe(3500);
-      expect(result.totalCents).toBe(29000);
-      expect(result.depositCents).toBe(16250);
-      expect(result.balanceCents).toBe(12750);
+      expect(result.totalCents).toBe(30700);
+      expect(result.depositCents).toBe(17100);
+      expect(result.balanceCents).toBe(13600);
     });
   });
 
@@ -85,9 +85,9 @@ describe('checkout deposit vs price snapshot', () => {
       expect(result.foundingDiscountCents).toBeGreaterThan(0);
       expect(result.priceSnapshot?.tier).toBe('founding');
       expect(result.priceSnapshot?.foundingDiscountPercent).toBe(15);
-      // 6×50 = 300 − 15% = 255 → deposit 50% = 127.50
-      expect(result.totalCents).toBe(25500);
-      expect(result.depositCents).toBe(12750);
+      // Top 6 plain $320 − 15% = $272 → deposit 50% = $136
+      expect(result.totalCents).toBe(27200);
+      expect(result.depositCents).toBe(13600);
     });
   });
 
@@ -133,13 +133,15 @@ describe('checkout deposit vs price snapshot', () => {
     expect(kit.depositCents).toBe((scan.depositCents ?? 0) + (kit.kitFeeCents ?? 0));
   });
 
-  it('public silver per-tooth prices stay 50/55/60 at spot reference', () => {
+  it('public silver schedule is the Dec 7 tooth-count table', () => {
     expect(pricing.metal.spotReference).toBe(40.68);
-    expect(pricing.perTooth.plain).toBe(50);
-    expect(pricing.perTooth.window).toBe(55);
-    expect(pricing.perTooth.deepcut).toBe(60);
-    expect(unitPriceUsd('plain', pricing.metal.spotReference)).toBe(50);
-    expect(unitPriceUsd('window', pricing.metal.spotReference)).toBe(55);
-    expect(unitPriceUsd('deepcut', pricing.metal.spotReference)).toBe(60);
+    expect(silverGrillUsd(6, 0)).toBe(320);
+    expect(silverGrillUsd(12, 0)).toBe(500);
+    expect(silverGrillUsd(16, 0)).toBe(620);
+    expect(pricing.deepCutPerToothUsd).toBe(5);
+    expect(pricing.deepCutCapUsd).toBe(40);
+    expect(pricing.finishAddOnUsd.black).toBe(25);
+    expect(pricing.finishAddOnUsd.gold_plated).toBe(35);
+    expect(pricing.kitFee).toBe(35);
   });
 });

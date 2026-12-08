@@ -18,7 +18,7 @@ import {
   formatCutsList,
   type CutTextureId,
 } from '@/lib/cuts.config';
-import { formatCents, type TeethMap, type ToothId } from '@/lib/pricing';
+import { formatCents, silverGrillUsd, type TeethMap, type ToothId } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
 import type { SiteMode } from '@/lib/site.config';
@@ -626,7 +626,15 @@ export function QuickOrderFlow({
   function pricePreviewLabel(): string {
     if (somethingElse || stones) return 'Upon request';
     if (!metal) return '';
-    if (finish !== 'polished' && metal === 'silver') return 'Upon request';
+    if (finish !== 'polished' && metal === 'silver') {
+      const add = pricing.finishAddOnUsd[finish];
+      const grill = estimate?.afterDiscountCents;
+      if (grill != null) {
+        const label = `Ballpark ${formatCents(grill + Math.round(add * 100))}`;
+        return hasCuts ? `${label} · ${CUTS_QUOTE_NOTE}` : label;
+      }
+      return 'Upon request';
+    }
     if (isQuoteOnlyMetal(metal)) {
       if (ballpark) return `Ballpark: ${formatBallparkRange(ballpark.low, ballpark.high)}`;
       return 'Quoted per order';
@@ -845,7 +853,15 @@ export function QuickOrderFlow({
                   <span className="text-xs text-steel">{s.description}</span>
                   {s.id !== 'stones' && (
                     <span className="text-xs text-silver-bright">
-                      {formatCents((pricing.perTooth[s.id] ?? 0) * 100)} / tooth
+                      {formatCents(
+                        Math.round(
+                          (silverGrillUsd(
+                            topCount + bottomCount,
+                            s.id === 'deepcut' ? topCount + bottomCount : 0,
+                          ) ?? 0) * 100,
+                        ),
+                      )}{' '}
+                      for this set
                     </span>
                   )}
                   {s.id === 'stones' && (

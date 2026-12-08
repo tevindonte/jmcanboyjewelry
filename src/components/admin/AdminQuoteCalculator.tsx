@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { calculateQuote, isGoldSpotStale } from '@/lib/quote';
+import { calculateQuote, isGoldSpotStale, silverSiteSellUsd, type SiteSellFinish, type SiteSellStyle } from '@/lib/quote';
 import {
   GOLD_SPOT_STALE_DAYS,
   quoteConfig,
@@ -36,7 +36,10 @@ export function AdminQuoteCalculator() {
   const [spot, setSpot] = useState(String(quoteConfig.goldSpot.usdPerTroyOz));
   const [margin, setMargin] = useState(String(quoteConfig.targetMarginDefault));
   const [includeKit, setIncludeKit] = useState(false);
-  const [sellPrice, setSellPrice] = useState('300');
+  const [style, setStyle] = useState<SiteSellStyle>('plain');
+  const [finish, setFinish] = useState<SiteSellFinish>('polished');
+  /** Null until the admin types in the sell box. Then their number stays. */
+  const [sellDraft, setSellDraft] = useState<string | null>(null);
   const [competitor, setCompetitor] = useState('');
 
   const needsSpot = metal === 'gold10k' || metal === 'gold14k';
@@ -63,6 +66,17 @@ export function AdminQuoteCalculator() {
   }, [metal, volume, teeth, spot, margin, includeKit, competitor, needsSpot]);
 
   const { result, error } = computed;
+  const siteSell =
+    metal === 'silver'
+      ? silverSiteSellUsd({ teeth: Number(teeth), style, finish })
+      : null;
+  const sellPrice =
+    sellDraft ??
+    (siteSell != null
+      ? String(siteSell)
+      : result
+        ? String(result.formulaPrice)
+        : '');
   const sell = Number(sellPrice);
 
   return (
@@ -119,6 +133,34 @@ export function AdminQuoteCalculator() {
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />
         </label>
+        {metal === 'silver' && (
+          <>
+            <label className="block text-sm text-text-muted">
+              Style
+              <select
+                value={style}
+                onChange={(e) => setStyle(e.target.value as SiteSellStyle)}
+                className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
+              >
+                <option value="plain">Plain</option>
+                <option value="window">Window (same as plain)</option>
+                <option value="deepcut">Deep cut</option>
+              </select>
+            </label>
+            <label className="block text-sm text-text-muted">
+              Finish
+              <select
+                value={finish}
+                onChange={(e) => setFinish(e.target.value as SiteSellFinish)}
+                className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
+              >
+                <option value="polished">Polished</option>
+                <option value="black">Black (+$25)</option>
+                <option value="gold_plated">Gold plating (+$35)</option>
+              </select>
+            </label>
+          </>
+        )}
         <label className="block text-sm text-text-muted">
           Target margin (0–1)
           <input
@@ -157,7 +199,7 @@ export function AdminQuoteCalculator() {
           Evaluate margin at sell price (grill only)
           <input
             value={sellPrice}
-            onChange={(e) => setSellPrice(e.target.value)}
+            onChange={(e) => setSellDraft(e.target.value)}
             className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-text"
           />
         </label>

@@ -152,7 +152,23 @@ export function metalAdjustUsd(
   return roundTo(adjust, roundToUsd);
 }
 
-/** Live unit price in USD for a style at appliedSpot. */
+/**
+ * Customer silver price for a set.
+ * Window counts the same as plain. Each deep-cut tooth adds deepCutPerToothUsd,
+ * capped at deepCutCapUsd. Returns null when the tooth count is outside the schedule.
+ */
+export function silverGrillUsd(toothCount: number, deepCutCount: number): number | null {
+  if (toothCount <= 0) return 0;
+  if (!Number.isInteger(toothCount) || toothCount >= pricing.silverByToothCount.length) {
+    return null;
+  }
+  const base = pricing.silverByToothCount[toothCount];
+  const deep = Math.max(0, Math.min(deepCutCount, toothCount));
+  const extra = Math.min(pricing.deepCutCapUsd, deep * pricing.deepCutPerToothUsd);
+  return base + extra;
+}
+
+/** Live unit price in USD for a style at appliedSpot. Null while per-tooth rates are unset. */
 export function unitPriceUsd(
   style: 'plain' | 'window' | 'deepcut',
   appliedSpot: number,
@@ -259,38 +275,28 @@ function unpricedResult(
  * subtotal clears the minimum order. Returns 0 when already clear / empty.
  */
 export function teethToPassMinimum(
-  estimate: Pick<
-    EstimateResult,
-    | 'minimumApplied'
-    | 'preMinimumCents'
-    | 'unitPricesUsd'
-    | 'tier'
-    | 'selectedToothCount'
-  >,
+  estimate: Pick<EstimateResult, 'minimumApplied' | 'tier' | 'selectedToothCount'>,
 ): number {
   if (!estimate.minimumApplied || estimate.selectedToothCount === 0) return 0;
   if (pricing.minimumOrder === null) return 0;
-  const pre = estimate.preMinimumCents ?? 0;
   const minCents = usdToCents(pricing.minimumOrder);
-  const gap = minCents - pre;
-  if (gap <= 0) return 0;
-
-  const plainUsd = estimate.unitPricesUsd.plain;
-  if (plainUsd == null || plainUsd <= 0) return 0;
-
-  let perToothCents = usdToCents(plainUsd);
-  if (
+  const discountPercent =
     estimate.tier === 'founding' &&
     pricing.foundingDiscountEnabled &&
     pricing.founding.enabled &&
     pricing.founding.discountPercent != null
-  ) {
-    perToothCents = Math.round(
-      (perToothCents * (100 - pricing.founding.discountPercent)) / 100,
-    );
+      ? pricing.founding.discountPercent
+      : 0;
+
+  const room = pricing.silverByToothCount.length - 1 - estimate.selectedToothCount;
+  for (let add = 1; add <= room; add += 1) {
+    const usd = silverGrillUsd(estimate.selectedToothCount + add, 0);
+    if (usd == null) return 0;
+    const regular = usdToCents(usd);
+    const discount = Math.round((regular * discountPercent) / 100);
+    if (regular - discount >= minCents) return add;
   }
-  if (perToothCents <= 0) return 0;
-  return Math.ceil(gap / perToothCents);
+  return 0;
 }
 
 /**
@@ -377,21 +383,22 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
   }
 
   let selectedToothCount = 0;
-  let toothSubtotalUsd = 0;
+  let deepCutCount = 0;
   let missingUnit = false;
 
   for (const [id, style] of Object.entries(input.teeth) as [ToothId, ToothStyle][]) {
     if (!allowed.has(id)) continue;
     if (!style || style === 'none') continue;
     selectedToothCount += 1;
-    if (!isPricedStyle(style)) continue;
-    const unit = unitPricesUsd[style];
-    if (unit === undefined || unit === null) {
+    if (!isPricedStyle(style)) {
       missingUnit = true;
-    } else {
-      toothSubtotalUsd += unit;
+      continue;
     }
+    if (style === 'deepcut') deepCutCount += 1;
   }
+
+  const grillUsd = missingUnit ? null : silverGrillUsd(selectedToothCount, deepCutCount);
+  if (grillUsd === null) missingUnit = true;
 
   const platingFeeCents = usdToCents(plateUsd * selectedToothCount);
 
@@ -439,7 +446,7 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
     });
   }
 
-  const regularToothSubtotalCents = usdToCents(toothSubtotalUsd);
+  const regularToothSubtotalCents = usdToCents(grillUsd ?? 0);
   let foundingDiscountCents = 0;
 
   if (

@@ -9,6 +9,57 @@ import {
   type BallparkMetalId,
   type QuoteMetalId,
 } from './quote.config';
+import { pricing } from './pricing.config';
+import { silverGrillUsd } from './pricing';
+
+export type SiteSellStyle = 'plain' | 'window' | 'deepcut';
+export type SiteSellFinish = 'polished' | 'black' | 'gold_plated';
+
+/**
+ * Customer silver price for the admin sell box.
+ * Window matches plain. Deep cut adds $5 a tooth, capped at $40.
+ * Black and gold plating add their flat fees. Stones return null (use the formula).
+ */
+export function silverSiteSellUsd(input: {
+  teeth: number;
+  style?: SiteSellStyle;
+  /** When set, this many teeth are deep cut and the rest are plain or window. */
+  deepCutCount?: number;
+  finish?: SiteSellFinish | null;
+  stones?: boolean;
+}): number | null {
+  if (input.stones) return null;
+  if (!Number.isFinite(input.teeth)) return null;
+  const teeth = Math.floor(input.teeth);
+  const deep =
+    input.deepCutCount != null
+      ? Math.max(0, Math.min(Math.floor(input.deepCutCount), Math.max(teeth, 0)))
+      : input.style === 'deepcut'
+        ? teeth
+        : 0;
+  const base = silverGrillUsd(teeth, deep);
+  if (base == null) return null;
+  if (input.finish === 'black') return base + pricing.finishAddOnUsd.black;
+  if (input.finish === 'gold_plated') return base + pricing.finishAddOnUsd.gold_plated;
+  return base;
+}
+
+/** Deep-cut teeth to price when the admin edits the tooth count on a saved design. */
+export function deepCutTeethForSchedule(
+  teethMap: Record<string, string>,
+  teeth: number,
+): number {
+  let deep = 0;
+  let total = 0;
+  for (const style of Object.values(teethMap)) {
+    if (style !== 'plain' && style !== 'window' && style !== 'deepcut') continue;
+    total += 1;
+    if (style === 'deepcut') deep += 1;
+  }
+  if (deep === 0 || teeth <= 0) return 0;
+  if (total > 0 && deep === total) return Math.floor(teeth);
+  return Math.min(deep, Math.floor(teeth));
+}
 
 export type QuoteInput = {
   metal: QuoteMetalId;

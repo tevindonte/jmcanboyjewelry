@@ -11,7 +11,6 @@ import {
   isPricedStyle,
   teethToPassMinimum,
   toothIdsForArch,
-  unitPriceForMetalUsd,
   type ToothId,
 } from '@/lib/pricing';
 import type { OrderTier } from '@/lib/pricing.config';
@@ -25,7 +24,11 @@ const METAL_CARDS: { id: MetalId; label: string; hint: string }[] = [
   { id: 'silver', label: 'Silver', hint: 'Sterling · order now' },
   { id: 'gold', label: 'Gold', hint: 'Jewelry gold · quote' },
   { id: 'platinum', label: 'Platinum', hint: 'Quoted per order' },
-  { id: 'plating', label: 'Gold plating', hint: 'Upon request' },
+  {
+    id: 'plating',
+    label: 'Gold plating',
+    hint: `Upon request · about $${pricing.finishAddOnUsd.gold_plated}`,
+  },
 ];
 
 const ARCHES: { id: ArchChoice; label: string }[] = [
@@ -203,8 +206,7 @@ export function BuilderControls({
     })
     .map((id) => {
       const style = teeth[id] as Exclude<ToothStyle, 'none'>;
-      const unit = unitPriceForMetalUsd(style, appliedSpot, metal);
-      return { id, style, unit };
+      return { id, style };
     });
 
   return (
@@ -332,7 +334,12 @@ export function BuilderControls({
             ].join(' ')
           }
           options={STYLE_CARDS.map((s) => {
-            const unit = unitPriceForMetalUsd(s.id, appliedSpot, metal);
+            const priceNote =
+              s.id === 'window'
+                ? 'Same as plain'
+                : s.id === 'deepcut'
+                  ? `+$${pricing.deepCutPerToothUsd}/tooth, max +$${pricing.deepCutCapUsd}`
+                  : 'By set size';
             return {
               value: s.id,
               label: s.label,
@@ -342,14 +349,7 @@ export function BuilderControls({
                   <span className="text-sm font-medium">{s.label}</span>
                   <span className="text-[10px] text-steel">{s.hint}</span>
                   <span className="text-xs text-silver-bright">
-                    {quoteOnly ? (
-                      'Quote'
-                    ) : (
-                      <>
-                        {formatUsd(unit)}
-                        <span className="text-steel"> / tooth</span>
-                      </>
-                    )}
+                    {quoteOnly ? 'Quote' : priceNote}
                   </span>
                 </>
               ),
@@ -412,7 +412,6 @@ export function BuilderControls({
                 key={row.id}
                 id={row.id}
                 style={row.style}
-                unit={row.unit}
                 onRemove={() => removeTooth(row.id)}
               />
             ))}
@@ -427,17 +426,10 @@ export function BuilderControls({
         aria-atomic="true"
       >
         {(!quoteOnly || showSilverBaseWithCuts) && (
-          <div className="mb-3 flex flex-wrap gap-3 text-xs text-steel">
-            <span>
-              Plain {formatUsd(unitPriceForMetalUsd('plain', appliedSpot, metal))}
-            </span>
-            <span>
-              Window {formatUsd(unitPriceForMetalUsd('window', appliedSpot, metal))}
-            </span>
-            <span>
-              Deep cut {formatUsd(unitPriceForMetalUsd('deepcut', appliedSpot, metal))}
-            </span>
-          </div>
+          <p className="mb-3 text-xs text-steel">
+            Price follows how many teeth you pick. Window matches plain. Deep cut adds $
+            {pricing.deepCutPerToothUsd} a tooth, up to ${pricing.deepCutCapUsd}.
+          </p>
         )}
 
         <p className="mb-2 text-sm text-text-muted" id="builder-estimate-label">
@@ -560,12 +552,10 @@ export function BuilderControls({
 function SummaryRow({
   id,
   style,
-  unit,
   onRemove,
 }: {
   id: ToothId;
   style: Exclude<ToothStyle, 'none'>;
-  unit: number | null;
   onRemove: () => void;
 }) {
   return (
@@ -575,7 +565,6 @@ function SummaryRow({
         <span className="text-steel">· {STYLE_LABEL[style]}</span>
       </span>
       <span className="flex items-center gap-3">
-        <span className="text-silver">{formatUsd(unit)}</span>
         <button
           type="button"
           onClick={onRemove}

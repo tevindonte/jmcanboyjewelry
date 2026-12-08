@@ -111,6 +111,8 @@ export default async function AdminDesignPage({
             customNotes: custom?.notes,
             contactHandle: custom?.contactHandle,
             cuts: custom?.cuts ?? [],
+            finish: custom?.finish ?? null,
+            stones: custom?.stones === true,
           }}
         />
       </main>

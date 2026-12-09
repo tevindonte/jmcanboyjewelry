@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { depositCheckoutSchema } from '@/lib/validations';
-import { calculateEstimate, type TeethMap } from '@/lib/pricing';
+import { type TeethMap } from '@/lib/pricing';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
 import { getStripe } from '@/lib/stripe';
 import { generateAccessToken } from '@/lib/referral';
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
   }
 
   const teeth = JSON.parse(String(design.teeth_json ?? '{}')) as TeethMap;
-  const estimate = calculateEstimate({
+  const estimate = await calculateServerEstimate({
     arch: design.arch as ArchChoice,
     teeth,
     fulfillment: parsed.data.fulfillment,

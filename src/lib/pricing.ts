@@ -34,6 +34,16 @@ export type FulfillmentChoice = 'kit_mail' | 'local_impression' | 'dentist_scan'
 
 export type PreciousKarat = 10 | 14 | 18 | 22;
 
+export type PreciousMetalSpec = { perCm3: number; base: number; multiplier: number };
+
+export type PreciousSpecs = {
+  gold10k: PreciousMetalSpec;
+  gold14k: PreciousMetalSpec;
+  gold18k: PreciousMetalSpec;
+  gold22k: PreciousMetalSpec;
+  platinum: PreciousMetalSpec;
+};
+
 export type EstimateInput = {
   arch: ArchChoice;
   teeth: TeethMap;
@@ -53,7 +63,23 @@ export type EstimateInput = {
   hasCuts?: boolean;
   /** Stones stay a quote. */
   stones?: boolean;
+  /**
+   * Server-loaded foundry rates. When omitted, gold and platinum use the file defaults.
+   * Deposit checkout always passes the stored rates and ignores any client total.
+   */
+  preciousSpecs?: PreciousSpecs;
 };
+
+export function defaultPreciousSpecs(): PreciousSpecs {
+  const p = pricing.precious;
+  return {
+    gold10k: { ...p.gold10k },
+    gold14k: { ...p.gold14k },
+    gold18k: { ...p.gold18k },
+    gold22k: { ...p.gold22k },
+    platinum: { ...p.platinum },
+  };
+}
 
 /** Whether this fulfillment path includes the kit-materials fee in the deposit. */
 export function fulfillmentChargesKitFee(fulfillment: FulfillmentChoice): boolean {
@@ -191,12 +217,17 @@ export function surfaceAddOnUsd(toothCount: number): number {
   );
 }
 
-function preciousRate(metal: 'gold' | 'platinum', karat: PreciousKarat) {
-  if (metal === 'platinum') return pricing.precious.platinum;
-  if (karat === 14) return pricing.precious.gold14k;
-  if (karat === 18) return pricing.precious.gold18k;
-  if (karat === 22) return pricing.precious.gold22k;
-  return pricing.precious.gold10k;
+function preciousRate(
+  metal: 'gold' | 'platinum',
+  karat: PreciousKarat,
+  specs?: PreciousSpecs,
+) {
+  const table = specs ?? defaultPreciousSpecs();
+  if (metal === 'platinum') return table.platinum;
+  if (karat === 14) return table.gold14k;
+  if (karat === 18) return table.gold18k;
+  if (karat === 22) return table.gold22k;
+  return table.gold10k;
 }
 
 /**
@@ -208,6 +239,7 @@ export function preciousCastingUsd(opts: {
   karat?: PreciousKarat;
   toothCount: number;
   deepCutCount?: number;
+  specs?: PreciousSpecs;
 }): number | null {
   const toothCount = opts.toothCount;
   if (!Number.isInteger(toothCount) || toothCount <= 0) return null;
@@ -215,7 +247,7 @@ export function preciousCastingUsd(opts: {
   const plain = toothCount - deep;
   const vol = pricing.precious.volumePerToothCm3;
   const volume = plain * vol + deep * vol * pricing.precious.deepCutVolumeFactor;
-  const spec = preciousRate(opts.metal, opts.karat ?? 10);
+  const spec = preciousRate(opts.metal, opts.karat ?? 10, opts.specs);
   return Math.round((spec.perCm3 * volume + spec.base) * 100) / 100;
 }
 
@@ -224,13 +256,14 @@ export function preciousGrillUsd(opts: {
   karat?: PreciousKarat;
   toothCount: number;
   deepCutCount?: number;
+  specs?: PreciousSpecs;
 }): number | null {
   const toothCount = opts.toothCount;
   if (!Number.isInteger(toothCount) || toothCount < 0) return null;
   if (toothCount === 0) return 0;
   const casting = preciousCastingUsd(opts);
   if (casting == null) return null;
-  const spec = preciousRate(opts.metal, opts.karat ?? 10);
+  const spec = preciousRate(opts.metal, opts.karat ?? 10, opts.specs);
   const raw = Math.max(
     casting * spec.multiplier,
     casting + pricing.precious.floorAddUsd,
@@ -257,6 +290,7 @@ export function preciousStyleQuote(opts: {
   deepCutCount?: number;
   windowCount?: number;
   hasCuts?: boolean;
+  specs?: PreciousSpecs;
 }): PreciousStyleQuote | null {
   const toothCount = opts.toothCount;
   const deepCutCount = Math.max(0, opts.deepCutCount ?? 0);
@@ -269,6 +303,7 @@ export function preciousStyleQuote(opts: {
     karat: opts.karat,
     toothCount,
     deepCutCount,
+    specs: opts.specs,
   });
   if (plainPrice == null) return null;
   const priceUsd = plainPrice + (hasCuts ? surfaceAddOnUsd(toothCount) : 0);
@@ -278,6 +313,7 @@ export function preciousStyleQuote(opts: {
       karat: opts.karat,
       toothCount,
       deepCutCount,
+      specs: opts.specs,
     }) ?? 0;
   const rules: string[] = [];
   if (windowCount > 0) rules.push('window: price as plain');
@@ -558,6 +594,7 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
       deepCutCount,
       windowCount,
       hasCuts: input.hasCuts,
+      specs: input.preciousSpecs,
     });
     if (quoted) {
       return unpricedResult({
@@ -582,6 +619,7 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
         karat: input.karat ?? 10,
         toothCount: selectedToothCount,
         deepCutCount: 0,
+        specs: input.preciousSpecs,
       });
     } else {
       grillUsd = silverGrillUsd(selectedToothCount, deepCutCount);

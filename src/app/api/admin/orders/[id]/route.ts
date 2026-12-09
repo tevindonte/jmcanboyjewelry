@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
 import { orderStatusSchema } from '@/lib/validations';
 import {
-  calculateEstimate,
   estimateOrderCost,
   type FulfillmentChoice,
   type TeethMap,
 } from '@/lib/pricing';
 import { normalizeMetalId, type ArchChoice } from '@/lib/pricing.config';
 import { getSettings } from '@/lib/settings';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { sendMoldReviewResult, sendScanReviewResult } from '@/lib/email';
 import { createAdminClient } from '@/lib/appwrite/admin';
 import { normalizeScanStatus } from '@/lib/scans';
@@ -284,7 +284,7 @@ export async function PATCH(
     const teeth = designDoc
       ? (JSON.parse(String(designDoc.teeth_json ?? '{}')) as TeethMap)
       : {};
-    const estimate = calculateEstimate({
+    const estimate = await calculateServerEstimate({
       arch: (designDoc?.arch as ArchChoice) ?? 'top',
       teeth,
       fulfillment: order.fulfillment as FulfillmentChoice,

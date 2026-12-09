@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { adminCreateOrderSchema } from '@/lib/validations';
-import { calculateEstimate } from '@/lib/pricing';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { normalizeMetalId, isQuoteOnlyMetal } from '@/lib/pricing.config';
 import { getSettings, getFoundingSlotsRemaining } from '@/lib/settings';
 import { generateAccessToken } from '@/lib/referral';
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     if (remaining <= 0) tier = 'standard';
   }
 
-  const estimate = calculateEstimate({
+  const estimate = await calculateServerEstimate({
     arch: data.arch,
     teeth: data.teeth,
     fulfillment: data.fulfillment,

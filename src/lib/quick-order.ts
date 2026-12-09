@@ -9,6 +9,7 @@ import {
   formatCents,
   silverGrillUsd,
   type EstimateResult,
+  type PreciousSpecs,
   type TeethMap,
   type ToothId,
 } from './pricing';
@@ -513,6 +514,7 @@ export function estimateQuickOrder(opts: {
   goldKarat?: QuickGoldKarat;
   finish?: 'polished' | 'black' | 'gold_plated' | null;
   hasCuts?: boolean;
+  preciousSpecs?: PreciousSpecs;
 }): EstimateResult {
   let arch: ArchChoice;
   let teeth: TeethMap;
@@ -537,6 +539,7 @@ export function estimateQuickOrder(opts: {
     finish: opts.finish,
     hasCuts: opts.hasCuts,
     stones: opts.style === 'stones',
+    preciousSpecs: opts.preciousSpecs,
   });
 }
 
@@ -551,6 +554,7 @@ export function estimateQuickOrderFromTeeth(opts: {
   goldKarat?: QuickGoldKarat;
   finish?: 'polished' | 'black' | 'gold_plated' | null;
   hasCuts?: boolean;
+  preciousSpecs?: PreciousSpecs;
 }): EstimateResult {
   return calculateEstimate({
     arch: archChoiceFromTeeth(opts.teeth),
@@ -563,6 +567,7 @@ export function estimateQuickOrderFromTeeth(opts: {
     finish: opts.finish,
     hasCuts: opts.hasCuts,
     stones: opts.style === 'stones',
+    preciousSpecs: opts.preciousSpecs,
   });
 }
 
@@ -581,6 +586,7 @@ export function quickOrderKitDepositSummary(opts: {
   goldKarat?: QuickGoldKarat;
   finish?: 'polished' | 'black' | 'gold_plated' | null;
   hasCuts?: boolean;
+  preciousSpecs?: PreciousSpecs;
 }): {
   grillCents: number;
   kitCents: number;

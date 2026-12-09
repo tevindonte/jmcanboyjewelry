@@ -4,6 +4,8 @@ export const siteConfig = {
   tagline:
     'Custom grillz in silver, gold, and platinum.',
   location: 'Westchester, NY',
+  /** Clock starts when the impression is in hand, not when the kit goes out. */
+  turnaround: 'About 2 to 3 weeks after we receive your impression.',
   termsVersion: '2026-12-02',
   /** Spots a confirmed referral moves you up. */
   referralBoostSpots: 3,

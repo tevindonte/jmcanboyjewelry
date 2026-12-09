@@ -16,7 +16,7 @@ import {
   formatCutsList,
   type CutTextureId,
 } from '@/lib/cuts.config';
-import { formatCents, formatUsd, silverGrillUsd, type TeethMap, type ToothId } from '@/lib/pricing';
+import { formatCents, formatUsd, silverGrillUsd, type PreciousSpecs, type TeethMap, type ToothId } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
 import type { SiteMode } from '@/lib/site.config';
@@ -57,6 +57,7 @@ type Props = {
   siteMode: SiteMode;
   tier: OrderTier;
   appliedSpot: number;
+  preciousSpecs?: PreciousSpecs;
   deepLink?: {
     preset?: string | null;
     style?: string | null;
@@ -240,6 +241,7 @@ export function QuickOrderFlow({
   siteMode,
   tier,
   appliedSpot,
+  preciousSpecs,
   deepLink,
   onCustomize,
 }: Props) {
@@ -373,6 +375,7 @@ export function QuickOrderFlow({
             metal,
             tier,
             appliedSpot,
+  preciousSpecs,
             goldKarat,
             finish: metal === 'silver' ? finish : null,
             hasCuts,
@@ -385,6 +388,7 @@ export function QuickOrderFlow({
             metal,
             tier,
             appliedSpot,
+  preciousSpecs,
             goldKarat,
             finish: metal === 'silver' ? finish : null,
             hasCuts,
@@ -398,6 +402,7 @@ export function QuickOrderFlow({
     metal: 'silver',
     tier,
     appliedSpot,
+  preciousSpecs,
   });
 
   const checkoutOpen =
@@ -421,6 +426,7 @@ export function QuickOrderFlow({
               metal,
               tier,
               appliedSpot,
+  preciousSpecs,
               fulfillment: 'kit_mail',
               goldKarat,
               finish: metal === 'silver' ? finish : null,
@@ -447,6 +453,7 @@ export function QuickOrderFlow({
             metal,
             tier,
             appliedSpot,
+  preciousSpecs,
             goldKarat,
             finish: metal === 'silver' ? finish : null,
             hasCuts,
@@ -721,6 +728,7 @@ export function QuickOrderFlow({
                         metal,
                         tier,
                         appliedSpot,
+  preciousSpecs,
                       })
                     : estimateQuickOrder({
                         setId: s.id,
@@ -728,6 +736,7 @@ export function QuickOrderFlow({
                         metal: 'silver',
                         tier,
                         appliedSpot,
+  preciousSpecs,
                       });
                 return {
                   value: s.id,
@@ -964,6 +973,7 @@ export function QuickOrderFlow({
                     metal: 'silver',
                     tier,
                     appliedSpot,
+  preciousSpecs,
                   }).totalCents != null
                     ? formatCents(
                         estimateQuickOrder({
@@ -974,6 +984,7 @@ export function QuickOrderFlow({
                           metal: 'silver',
                           tier,
                           appliedSpot,
+  preciousSpecs,
                         }).totalCents!,
                       )
                     : stones
@@ -995,6 +1006,7 @@ export function QuickOrderFlow({
                             metal: 'silver',
                             tier,
                             appliedSpot,
+  preciousSpecs,
                           }).totalCents ?? 0,
                         )}
                       </span>

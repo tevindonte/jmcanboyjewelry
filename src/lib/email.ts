@@ -40,6 +40,10 @@ export async function sendWaitlistConfirmation(opts: {
   });
 }
 
+function turnaroundNotice() {
+  return `<p>${siteConfig.turnaround} That is an estimate, not a guarantee.</p>`;
+}
+
 function kitImpressionNotice(fulfillment?: string | null) {
   if (fulfillment !== 'kit_mail') return '';
   const disclaimer = `${siteUrl()}/disclaimer`;
@@ -69,6 +73,7 @@ export async function sendOrderConfirmation(opts: {
       <p>Hey ${opts.name},</p>
       <p>Got your deposit (${deposit}). Track your order and upload mold photos here:</p>
       <p><a href="${link}">${link}</a></p>
+      ${turnaroundNotice()}
       ${kitImpressionNotice(opts.fulfillment)}
       <p>Bookmark this link. You don't need an account.</p>
     `,
@@ -148,6 +153,7 @@ export async function sendMoldReviewResult(opts: {
           : 'Need a clearer set of mold photos.'
       }</p>
       ${opts.note ? `<p><em>${opts.note}</em></p>` : ''}
+      ${opts.approved ? turnaroundNotice() : ''}
       <p><a href="${link}">View your order</a></p>
     `,
   });
@@ -177,6 +183,7 @@ export async function sendScanReviewResult(opts: {
           : 'We need a new dentist 3D scan for your order.'
       }</p>
       ${opts.reason ? `<p><strong>Reason:</strong> ${opts.reason}</p>` : ''}
+      ${opts.approved ? turnaroundNotice() : ''}
       <p><a href="${link}">View your order</a></p>
     `,
   });
@@ -215,7 +222,8 @@ export async function sendQuoteRequestAck(opts: { to: string; name?: string }) {
     subject: `Got your design · ${siteConfig.brandName}`,
     html: `
       <p>${greeting}</p>
-      <p>Got your design. I'll review it and email you a quote.</p>
+      <p>Got your design. We'll review it and email you a quote.</p>
+      ${turnaroundNotice()}
       <p>${escapeHtml(siteConfig.brandName)}</p>
     `,
   });

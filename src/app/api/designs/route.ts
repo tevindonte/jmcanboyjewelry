@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { saveDesignSchema } from '@/lib/validations';
-import { calculateEstimate, preciousCastingUsd, preciousStyleQuote } from '@/lib/pricing';
+import { preciousCastingUsd, preciousStyleQuote, type PreciousSpecs } from '@/lib/pricing';
+import { calculateServerEstimate, getCachedPreciousSpecs } from '@/lib/foundry-rates';
 import type { TeethMap } from '@/lib/pricing';
 import { normalizeMetalId, isQuoteOnlyMetal } from '@/lib/pricing.config';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
@@ -23,6 +24,7 @@ function quoteMathLines(opts: {
   custom: boolean;
   shown: number | null;
   rule: string | null | undefined;
+  specs?: PreciousSpecs;
 }): string[] {
   const styles = Object.values(opts.teeth).filter((s) => s && s !== 'none');
   const toothCount = styles.length;
@@ -39,6 +41,7 @@ function quoteMathLines(opts: {
       deepCutCount,
       windowCount,
       hasCuts: opts.hasCuts,
+      specs: opts.specs,
     });
   const casting =
     quoted?.castingUsd ??
@@ -48,6 +51,7 @@ function quoteMathLines(opts: {
           karat: opts.karat,
           toothCount,
           deepCutCount,
+          specs: opts.specs,
         })
       : null);
   const price = quoted?.priceUsd ?? opts.shown;
@@ -95,7 +99,8 @@ export async function POST(request: Request) {
   const cuts = Array.isArray(parsed.data.cuts) ? parsed.data.cuts : [];
   const finish = parsed.data.finish;
   const stones = Boolean(parsed.data.stones);
-  const estimate = calculateEstimate({
+  const preciousSpecs = await getCachedPreciousSpecs();
+  const estimate = await calculateServerEstimate({
     arch: parsed.data.arch,
     teeth: parsed.data.teeth,
     fulfillment: 'dentist_scan',
@@ -106,6 +111,7 @@ export async function POST(request: Request) {
     finish,
     hasCuts: cuts.length > 0,
     stones,
+    preciousSpecs,
   });
 
   const toothCount = estimate.selectedToothCount;
@@ -186,6 +192,7 @@ export async function POST(request: Request) {
                     ? estimate.totalCents / 100
                     : null,
               rule: estimate.quoteRule,
+              specs: preciousSpecs,
             }),
             `Arch: ${parsed.data.arch}`,
             `Teeth: ${teethEntries.length ? teethEntries.join(', ') : '(custom / none listed)'}`,

@@ -50,6 +50,9 @@ export default function KitPage() {
           your deposit when we provide kit materials, mailed or in person. A dentist scan has no
           kit fee, unless we provide kit materials.
         </p>
+        <p className="mt-2 text-sm text-text-muted">
+          {siteConfig.turnaround} That is an estimate, not a guarantee.
+        </p>
 
         <h2 className="mt-12 font-display text-xl text-silver-bright">What&apos;s in the kit</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-text-muted">

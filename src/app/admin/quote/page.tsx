@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { AdminQuoteCalculator } from '@/components/admin/AdminQuoteCalculator';
-import { getFoundryRates } from '@/lib/foundry-rates';
+import { getFoundryRates, preciousSpecsFromStored } from '@/lib/foundry-rates';
 
 export const metadata = { title: 'Quote calculator' };
 
@@ -21,6 +21,7 @@ export default async function AdminQuotePage() {
       <AdminQuoteCalculator
         spotReferenceUsd={rates.spotReferenceUsd}
         spotReferenceAt={rates.spotReferenceAt?.slice(0, 10) ?? null}
+        preciousSpecs={preciousSpecsFromStored(rates)}
       />
     </>
   );

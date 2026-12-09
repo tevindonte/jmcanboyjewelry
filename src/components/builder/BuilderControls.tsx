@@ -9,6 +9,7 @@ import {
   formatCents,
   formatUsd,
   metalStyleNeedsQuote,
+  type PreciousSpecs,
   isPricedStyle,
   teethToPassMinimum,
   toothIdsForArch,
@@ -101,10 +102,12 @@ function StyleIcon({ style }: { style: Exclude<ToothStyle, 'none'> }) {
 export function BuilderControls({
   tier,
   appliedSpot,
+  preciousSpecs,
 }: {
   tier: OrderTier;
   foundingLabel?: string;
   appliedSpot: number;
+  preciousSpecs?: PreciousSpecs;
 }) {
   const arch = useBuilderStore((s) => s.arch);
   const metal = useBuilderStore((s) => s.metal);
@@ -139,6 +142,7 @@ export function BuilderControls({
     karat: goldKarat,
     finish: metal === 'silver' ? silverFinish : null,
     hasCuts: cuts.length > 0,
+    preciousSpecs,
   });
 
   const activeId = selected.length === 1 ? selected[0] : null;

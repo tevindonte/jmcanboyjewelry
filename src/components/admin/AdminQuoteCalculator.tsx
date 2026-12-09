@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { calculateQuote, goldSpotMovePct, isGoldSpotStale, silverSiteSellUsd, type SiteSellFinish, type SiteSellStyle } from '@/lib/quote';
-import { preciousGrillUsd } from '@/lib/pricing';
+import { preciousGrillUsd, type PreciousSpecs } from '@/lib/pricing';
 import {
   GOLD_SPOT_STALE_DAYS,
   quoteConfig,
@@ -33,9 +33,11 @@ function pct(n: number): string {
 export function AdminQuoteCalculator({
   spotReferenceUsd = quoteConfig.goldSpot.ratesCheckedUsd,
   spotReferenceAt = quoteConfig.goldSpot.ratesCheckedAt,
+  preciousSpecs,
 }: {
   spotReferenceUsd?: number | null;
   spotReferenceAt?: string | null;
+  preciousSpecs?: PreciousSpecs;
 }) {
   const [metal, setMetal] = useState<QuoteMetalId>('silver');
   const [volume, setVolume] = useState('0.82');
@@ -82,6 +84,7 @@ export function AdminQuoteCalculator({
           karat: metal === 'gold14k' ? 14 : 10,
           toothCount,
           deepCutCount: style === 'deepcut' ? toothCount : 0,
+          specs: preciousSpecs,
         });
   const spotMove = goldSpotMovePct(Number(spot), spotReferenceUsd ?? undefined);
   const spotAlert =

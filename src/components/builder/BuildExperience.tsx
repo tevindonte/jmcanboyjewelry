@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { BuilderShell } from '@/components/builder/BuilderShell';
 import { QuickOrderFlow } from '@/components/builder/QuickOrderFlow';
+import type { PreciousSpecs } from '@/lib/pricing';
 import { isFoundingDiscountActive } from '@/lib/pricing.config';
 import { siteConfig, type SiteMode } from '@/lib/site.config';
 
@@ -11,6 +12,7 @@ type Props = {
   foundingRemaining: number;
   foundingTotal: number;
   appliedSpot: number;
+  preciousSpecs?: PreciousSpecs;
   deepLink?: {
     preset?: string | null;
     style?: string | null;
@@ -23,6 +25,7 @@ export function BuildExperience({
   foundingRemaining,
   foundingTotal,
   appliedSpot,
+  preciousSpecs,
   deepLink,
 }: Props) {
   const [mode, setMode] = useState<'quick' | 'builder'>('quick');
@@ -36,6 +39,7 @@ export function BuildExperience({
           siteMode={siteMode}
           tier={tier}
           appliedSpot={appliedSpot}
+          preciousSpecs={preciousSpecs}
           deepLink={deepLink}
           onCustomize={() => setMode('builder')}
         />
@@ -58,6 +62,7 @@ export function BuildExperience({
             foundingRemaining={foundingRemaining}
             foundingTotal={foundingTotal}
             appliedSpot={appliedSpot}
+            preciousSpecs={preciousSpecs}
           />
         </div>
       )}

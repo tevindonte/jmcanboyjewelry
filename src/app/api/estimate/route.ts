@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { calculateEstimate } from '@/lib/pricing';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { pricing, type MetalId } from '@/lib/pricing.config';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { teethMapSchema } from '@/lib/validations';
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   }
 
   const choice = metalAndKarat(parsed.data.metal, parsed.data.goldKarat);
-  const estimate = calculateEstimate({
+  const estimate = await calculateServerEstimate({
     arch: 'both',
     teeth: parsed.data.teeth,
     fulfillment: 'dentist_scan',

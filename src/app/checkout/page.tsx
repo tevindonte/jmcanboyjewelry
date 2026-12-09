@@ -5,7 +5,6 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 import { getFoundingSlotsRemaining, getSettings, resolvePublicTier } from '@/lib/settings';
 import { getDoc, col } from '@/lib/db';
 import {
-  calculateEstimate,
   formatCents,
   teethToPassMinimum,
   type TeethMap,
@@ -18,6 +17,7 @@ import {
   type ArchChoice,
 } from '@/lib/pricing.config';
 import { parseCustomJson } from '@/lib/custom-request';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { redirect } from 'next/navigation';
 
 export const metadata = { title: 'Checkout' };
@@ -52,7 +52,7 @@ export default async function CheckoutPage({
   const teeth = JSON.parse(String(design.teeth_json ?? '{}')) as TeethMap;
   const metal = normalizeMetalId(design.metal);
   const custom = parseCustomJson(design.custom_json);
-  const estimate = calculateEstimate({
+  const estimate = await calculateServerEstimate({
     arch: design.arch as ArchChoice,
     teeth,
     fulfillment: 'dentist_scan',
@@ -99,6 +99,9 @@ export default async function CheckoutPage({
         <p className="mt-3 text-text-muted">
           Pay the deposit here. Mold kit address, photos, or dentist scan come after on your order
           link.
+        </p>
+        <p className="mt-2 text-sm text-text-muted">
+          Finished grills ship free. Gold and platinum orders ship insured with signature.
         </p>
         <p className="mt-2 text-sm text-steel">
           <Link href="/build" className="underline hover:text-silver">

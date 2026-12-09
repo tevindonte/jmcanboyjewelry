@@ -104,10 +104,16 @@ export default function TermsPage() {
           </>
         )}
 
+        <h2 className="mt-10 font-display text-xl text-silver-bright">Shipping</h2>
+        <p className="mt-2 text-sm leading-relaxed text-text-muted">
+          Finished grills ship free. Gold and platinum orders ship insured with signature. We do
+          not add a shipping charge to the price.
+        </p>
+
         <h2 className="mt-10 font-display text-xl text-silver-bright">Turnaround</h2>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
-          Any timeline I give is an estimate, not a guarantee. Custom metalwork has variables:
-          molds, casting, polishing. I&apos;ll keep you posted on your order page.
+          {siteConfig.turnaround} That is an estimate, not a guarantee. Custom metalwork has
+          variables: molds, casting, polishing. We will keep you posted on your order page.
         </p>
 
         <h2 className="mt-10 font-display text-xl text-silver-bright">Fit and the preview</h2>

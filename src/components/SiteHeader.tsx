@@ -10,6 +10,9 @@ export function SiteHeader() {
       <a href="#main" className="skip-link">
         Skip to main content
       </a>
+      <p className="border-b border-border bg-bg-elevated/80 px-4 py-1.5 text-center text-xs text-silver">
+        Free shipping on every order.
+      </p>
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <Link
           href="/"

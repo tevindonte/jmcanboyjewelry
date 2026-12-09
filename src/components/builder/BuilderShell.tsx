@@ -8,7 +8,7 @@ import { ToothChart2D } from './ToothChart2D';
 import { SaveDesignPanel } from './SaveDesignPanel';
 import { DesignA11ySummary } from './DesignA11ySummary';
 import { useBuilderStore } from '@/store/builder-store';
-import { calculateEstimate } from '@/lib/pricing';
+import { calculateEstimate, type PreciousSpecs } from '@/lib/pricing';
 import { siteConfig, type SiteMode } from '@/lib/site.config';
 import { isFoundingDiscountActive, type OrderTier } from '@/lib/pricing.config';
 
@@ -31,11 +31,13 @@ export function BuilderShell({
   siteMode,
   foundingRemaining,
   appliedSpot,
+  preciousSpecs,
 }: {
   siteMode: SiteMode;
   foundingRemaining: number;
   foundingTotal?: number;
   appliedSpot: number;
+  preciousSpecs?: PreciousSpecs;
 }) {
   const [webglFailed, setWebglFailed] = useState(false);
   const onFallback = useCallback(() => setWebglFailed(true), []);
@@ -59,8 +61,9 @@ export function BuilderShell({
         karat: goldKarat,
         finish: metal === 'silver' ? silverFinish : null,
         hasCuts: cuts.length > 0,
+        preciousSpecs,
       }),
-    [arch, teeth, tier, appliedSpot, metal, goldKarat, silverFinish, cuts],
+    [arch, teeth, tier, appliedSpot, metal, goldKarat, silverFinish, cuts, preciousSpecs],
   );
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]">
@@ -99,7 +102,7 @@ export function BuilderShell({
       </div>
 
       <div className="min-w-0 space-y-6">
-        <BuilderControls tier={tier} appliedSpot={appliedSpot} />
+        <BuilderControls tier={tier} appliedSpot={appliedSpot} preciousSpecs={preciousSpecs} />
         <SaveDesignPanel siteMode={siteMode} />
         <p className="text-sm text-text-muted">
           Meeting us in <span className="text-silver">{siteConfig.location}</span>? You still take

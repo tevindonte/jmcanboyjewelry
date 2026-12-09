@@ -6,6 +6,7 @@ import { FaqAccordion } from '@/components/FaqAccordion';
 import { siteConfig } from '@/lib/site.config';
 import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
 import { preciousGrillUsd, silverGrillUsd } from '@/lib/pricing';
+import { getCachedPreciousSpecs } from '@/lib/foundry-rates';
 
 const STEPS = [
   { title: 'Impression', body: 'You take your own impression, or send a dentist scan.' },
@@ -17,13 +18,12 @@ const STEPS = [
 ];
 
 const sixOnSixPlain = silverGrillUsd(12, 0) ?? 0;
-const top6Gold10k =
-  preciousGrillUsd({ metal: 'gold', karat: 10, toothCount: 6, deepCutCount: 0 }) ?? 0;
 const sixOnSixGrillDeposit = Math.round((sixOnSixPlain * pricing.depositPercent) / 100);
 const sixOnSixDue = sixOnSixGrillDeposit + (pricing.kitFee ?? 0);
 const sixOnSixBalance = sixOnSixPlain - sixOnSixGrillDeposit;
 
-const FAQ = [
+function buildFaq(top6Gold10k: number) {
+  return [
   {
     q: 'What do you make?',
     a: `Custom removable grillz, made from your mold so they fit your teeth. Sterling silver, gold (10k, 14k, 18k, 22k), or platinum. Priced by how many teeth you pick: top, bottom, or both. Common sets: top 6, top 8, 6 on 6, 8 on 8. Hand-finished and polished. Not dental work, not permanent / fixed grills.`,
@@ -61,8 +61,12 @@ const FAQ = [
     a: 'No. You take it yourself with our kit and instructions, or send a dentist scan. If we meet in person, we can coach you by voice, but you place the tray yourself.',
   },
   {
+    q: 'Is shipping free?',
+    a: 'Finished grills ship free. Gold and platinum orders ship insured with signature. Shipping is included in the price.',
+  },
+  {
     q: 'How long does it take?',
-    a: 'About 2 to 3 weeks from when the kit ships, depending on shipping both ways. That is an estimate, not a guarantee. No rush or event-date promises. If you have a date, tell us and we will say honestly whether it is realistic.',
+    a: `${siteConfig.turnaround} That is an estimate, not a guarantee. No rush or event-date promises. If you have a date, tell us and we will say honestly whether it is realistic.`,
   },
   {
     q: 'Can I eat or sleep in them?',
@@ -80,9 +84,19 @@ const FAQ = [
         },
       ]
     : []),
-];
+  ];
+}
 
 export default async function HomePage() {
+  const top6Gold10k =
+    preciousGrillUsd({
+      metal: 'gold',
+      karat: 10,
+      toothCount: 6,
+      deepCutCount: 0,
+      specs: await getCachedPreciousSpecs(),
+    }) ?? 0;
+  const FAQ = buildFaq(top6Gold10k);
   return (
     <>
       <SiteHeader />

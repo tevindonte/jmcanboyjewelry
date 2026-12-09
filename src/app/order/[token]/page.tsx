@@ -1,4 +1,5 @@
 import { SiteHeader } from '@/components/SiteHeader';
+import { siteConfig } from '@/lib/site.config';
 import { SiteFooter } from '@/components/SiteFooter';
 import { OrderClient } from '@/components/OrderClient';
 
@@ -18,6 +19,12 @@ export default async function OrderPage({
         <h1 className="font-display text-3xl font-bold text-silver-bright">Your order</h1>
         <p className="mt-2 text-sm text-text-muted">
           Magic link. No account needed. Bookmark this page.
+        </p>
+        <p className="mt-2 text-sm text-text-muted">
+          Finished grills ship free. Gold and platinum orders ship insured with signature.
+        </p>
+        <p className="mt-2 text-sm text-text-muted">
+          {siteConfig.turnaround} That is an estimate, not a guarantee.
         </p>
         <div className="mt-8">
           <OrderClient token={token} />

@@ -2,13 +2,23 @@
  * Admin foundry rates. Customer pages must not import this module.
  * Defaults match the Dec 8 checkout rates. $3,631.20 is the Nov 23 spot.
  */
+import { z } from 'zod';
 import { getSetting, setSetting } from '@/lib/db';
 import { pricing } from '@/lib/pricing.config';
+import {
+  calculateEstimate,
+  defaultPreciousSpecs,
+  type EstimateInput,
+  type EstimateResult,
+  type PreciousSpecs,
+} from '@/lib/pricing';
 import { getLatestSpot, recordSpot } from '@/lib/settings';
 import { getMetalsProvider } from '@/lib/metals/provider';
 
 export const FOUNDRY_RATES_KEY = 'foundry_rates';
 export const FOUNDRY_STALE_DAYS = 30;
+/** Server reads of stored rates. Saves clear this so the next price is fresh. */
+export const FOUNDRY_RATES_CACHE_MS = 5 * 60 * 1000;
 
 export const FOUNDRY_METAL_IDS = [
   'gold10k',
@@ -119,6 +129,111 @@ function finite(value: unknown, fallback: number): number {
     : fallback;
 }
 
+function positive(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** True when the saved rate is within 50% of the file default. */
+export function foundryRateWithinBand(value: number, fallback: number): boolean {
+  if (!(fallback > 0) || !(value > 0)) return false;
+  return Math.abs(value - fallback) / fallback <= 0.5;
+}
+
+const defaultsForSchema = defaultFoundryRates();
+
+const metalSaveSchema = z
+  .object({
+    id: z.enum(FOUNDRY_METAL_IDS),
+    perCm3: z.number().positive(),
+    base: z.number().positive(),
+    multiplier: z.number().positive(),
+  })
+  .superRefine((row, ctx) => {
+    const fallback = defaultsForSchema.metals.find((metal) => metal.id === row.id);
+    if (!fallback || !foundryRateWithinBand(row.perCm3, fallback.perCm3)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Rate is more than 50% from the default',
+        path: ['perCm3'],
+      });
+    }
+  });
+
+export const foundryRatesSaveSchema = z
+  .object({
+    metals: z.array(metalSaveSchema).length(FOUNDRY_METAL_IDS.length),
+    lastCheckedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    note: z.string().max(2000),
+  })
+  .superRefine((body, ctx) => {
+    const ids = new Set(body.metals.map((metal) => metal.id));
+    if (ids.size !== FOUNDRY_METAL_IDS.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Each metal is required once',
+        path: ['metals'],
+      });
+    }
+  });
+
+/**
+ * Pricing specs from a stored settings value.
+ * Missing or non-positive fields use the file default for that metal.
+ */
+export function preciousSpecsFromStored(raw: unknown): PreciousSpecs {
+  const defaults = defaultPreciousSpecs();
+  if (!raw || typeof raw !== 'object') return defaults;
+  const incoming = Array.isArray((raw as { metals?: unknown }).metals)
+    ? (raw as { metals: unknown[] }).metals
+    : [];
+  const next = { ...defaults };
+  for (const id of FOUNDRY_METAL_IDS) {
+    const row = incoming.find(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        (item as { id?: unknown }).id === id,
+    ) as Partial<FoundryMetalRate> | undefined;
+    if (!row) continue;
+    const perCm3 = positive(row.perCm3);
+    const base = positive(row.base);
+    const multiplier = positive(row.multiplier);
+    next[id] = {
+      perCm3: perCm3 ?? defaults[id].perCm3,
+      base: base ?? defaults[id].base,
+      multiplier: multiplier ?? defaults[id].multiplier,
+    };
+  }
+  return next;
+}
+
+let ratesCache: { at: number; specs: PreciousSpecs } | null = null;
+
+export function clearFoundryRatesCache(): void {
+  ratesCache = null;
+}
+
+/** Stored rates for pricing. Never throws. Falls back to the file defaults. */
+export async function getCachedPreciousSpecs(now = Date.now()): Promise<PreciousSpecs> {
+  if (ratesCache && now - ratesCache.at < FOUNDRY_RATES_CACHE_MS) {
+    return ratesCache.specs;
+  }
+  let specs = defaultPreciousSpecs();
+  try {
+    specs = preciousSpecsFromStored(await getSetting(FOUNDRY_RATES_KEY));
+  } catch {
+    specs = defaultPreciousSpecs();
+  }
+  ratesCache = { at: now, specs };
+  return specs;
+}
+
+/** Gold and platinum totals from the stored rates. Ignores any client-sent price. */
+export async function calculateServerEstimate(input: EstimateInput): Promise<EstimateResult> {
+  const preciousSpecs = await getCachedPreciousSpecs();
+  return calculateEstimate({ ...input, preciousSpecs });
+}
+
 export async function getFoundryRates(): Promise<FoundryRates> {
   try {
     return mergeFoundryRates(await getSetting(FOUNDRY_RATES_KEY));
@@ -156,5 +271,6 @@ export async function saveFoundryRates(
     spotReferenceAt: spot?.at ?? merged.spotReferenceAt,
   };
   await setSetting(FOUNDRY_RATES_KEY, rates);
+  clearFoundryRatesCache();
   return { rates, spotUpdated: spot != null };
 }

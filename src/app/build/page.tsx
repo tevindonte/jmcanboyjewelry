@@ -2,6 +2,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BuildExperience } from '@/components/builder/BuildExperience';
 import { getFoundingSlotsRemaining, getSettings } from '@/lib/settings';
+import { getCachedPreciousSpecs } from '@/lib/foundry-rates';
 
 export const metadata = { title: 'Design Your Grillz' };
 
@@ -44,6 +45,7 @@ export default async function BuildPage({
           foundingRemaining={founding.remaining}
           foundingTotal={founding.total}
           appliedSpot={settings.applied_spot}
+          preciousSpecs={await getCachedPreciousSpecs()}
           deepLink={{
             preset: sp.preset,
             style: sp.style,

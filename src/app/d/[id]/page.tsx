@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
-import { calculateEstimate, formatCents, formatUsd, type TeethMap } from '@/lib/pricing';
+import { formatCents, formatUsd, type TeethMap } from '@/lib/pricing';
+import { calculateServerEstimate } from '@/lib/foundry-rates';
 import {
   normalizeMetalId,
   isQuoteOnlyMetal,
@@ -33,7 +34,7 @@ export default async function DesignSharePage({
   const tier = await resolvePublicTier();
   // Grill only. Checkout adds the kit fee when we provide materials.
   const storedCustom = parseCustomJson(design.custom_json);
-  const estimate = calculateEstimate({
+  const estimate = await calculateServerEstimate({
     arch: design.arch as ArchChoice,
     teeth,
     fulfillment: 'dentist_scan',

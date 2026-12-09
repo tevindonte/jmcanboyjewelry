@@ -8,6 +8,9 @@ export const metadata = {
 export default function ComingSoonPage() {
   return (
     <main id="main" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center px-4 text-center outline-none">
+      <p className="absolute top-0 left-0 right-0 border-b border-border bg-bg-elevated px-4 py-1.5 text-center text-xs text-silver">
+        Free shipping on every order.
+      </p>
       <p className="font-display text-xs font-semibold tracking-[0.2em] text-steel uppercase">
         {siteConfig.brandName}
       </p>

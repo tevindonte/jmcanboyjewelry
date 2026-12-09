@@ -2,7 +2,7 @@ export const siteConfig = {
   brandName: 'JMCANBOY Jewelry',
   domain: 'jmcanboyjewelry.com',
   tagline:
-    'Custom grillz. Sterling silver ready to order. Gold and platinum by quote.',
+    'Custom grillz in silver, gold, and platinum.',
   location: 'Westchester, NY',
   termsVersion: '2026-12-02',
   /** Spots a confirmed referral moves you up. */

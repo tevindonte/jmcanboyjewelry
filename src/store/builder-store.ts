@@ -34,7 +34,7 @@ const PRESET_STYLES: Record<GrillPreset, { arch: ArchChoice; ids: ToothId[]; sty
     },
   };
 
-export type GoldKarat = 10 | 14;
+export type GoldKarat = 10 | 14 | 18 | 22;
 
 type BuilderState = {
   arch: ArchChoice;
@@ -47,7 +47,7 @@ type BuilderState = {
   silverFinish: SilverFinishId;
   /** Stones requested (quote-only). */
   stones: boolean;
-  /** Optional cuts & textures (quote-only add-ons). */
+  /** Optional cuts and textures. */
   cuts: CutTextureId[];
   teeth: TeethMap;
   selected: ToothId[];

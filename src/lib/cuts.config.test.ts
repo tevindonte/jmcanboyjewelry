@@ -23,7 +23,7 @@ describe('cuts & textures', () => {
     expect(formatCutsList(parsed!.cuts!)).toBe('Diamond cut, Starburst');
   });
 
-  it('routes to quote when any chip is selected — never Stripe', () => {
+  it('cuts check out at the set price', () => {
     expect(
       quickOrderCheckoutPath({
         metal: 'silver',
@@ -31,7 +31,7 @@ describe('cuts & textures', () => {
         finish: 'polished',
         cuts: ['trillion'],
       }),
-    ).toBe('quote');
+    ).toBe('deposit');
     expect(
       quickOrderCheckoutPath({
         metal: 'silver',

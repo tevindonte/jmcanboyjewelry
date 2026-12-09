@@ -43,7 +43,7 @@ describe('ballpark client isolation', () => {
       resolve(process.cwd(), 'src/app/api/estimate/route.ts'),
       'utf8',
     );
-    expect(src).toMatch(/\{ low: band\.low, high: band\.high \}/);
+    expect(src).toMatch(/\{ low: usd, high: usd \}/);
     expect(src).not.toMatch(/formulaPrice|castingCost|laborCost|spotPerTroyOz/);
   });
 });

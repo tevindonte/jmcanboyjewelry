@@ -1,14 +1,70 @@
 import { NextResponse } from 'next/server';
 import { saveDesignSchema } from '@/lib/validations';
-import { calculateEstimate } from '@/lib/pricing';
+import { calculateEstimate, preciousCastingUsd, preciousStyleQuote } from '@/lib/pricing';
+import type { TeethMap } from '@/lib/pricing';
 import { normalizeMetalId, isQuoteOnlyMetal } from '@/lib/pricing.config';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { alertPublicRateLimit } from '@/lib/security-alerts';
 import { createDoc, col } from '@/lib/db';
-import { formatBallparkRange, serializeCustomJson } from '@/lib/custom-request';
+import { serializeCustomJson } from '@/lib/custom-request';
 import { formatCutsList } from '@/lib/cuts.config';
-import { calculateBallparkEstimate } from '@/lib/quote';
+
+function money(usd: number): string {
+  return usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+}
+
+function quoteMathLines(opts: {
+  metal: string;
+  karat: 10 | 14 | 18 | 22;
+  teeth: TeethMap;
+  hasCuts: boolean;
+  stones: boolean;
+  custom: boolean;
+  shown: number | null;
+  rule: string | null | undefined;
+}): string[] {
+  const styles = Object.values(opts.teeth).filter((s) => s && s !== 'none');
+  const toothCount = styles.length;
+  const deepCutCount = styles.filter((s) => s === 'deepcut').length;
+  const windowCount = styles.filter((s) => s === 'window').length;
+  const metal =
+    opts.metal === 'gold' || opts.metal === 'platinum' ? opts.metal : null;
+  const quoted =
+    metal &&
+    preciousStyleQuote({
+      metal,
+      karat: opts.karat,
+      toothCount,
+      deepCutCount,
+      windowCount,
+      hasCuts: opts.hasCuts,
+    });
+  const casting =
+    quoted?.castingUsd ??
+    (metal
+      ? preciousCastingUsd({
+          metal,
+          karat: opts.karat,
+          toothCount,
+          deepCutCount,
+        })
+      : null);
+  const price = quoted?.priceUsd ?? opts.shown;
+  const rule =
+    quoted?.rule ??
+    opts.rule ??
+    (opts.stones
+      ? 'stones: upon request'
+      : opts.custom
+        ? 'custom: use the real volume, then the checkout rule'
+        : 'quote');
+  return [
+    `Estimated casting: ${casting == null ? 'n/a' : money(casting)}`,
+    `Computed price: ${price == null ? 'n/a' : money(price)}`,
+    `Rule applied: ${rule}`,
+  ];
+}
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -36,6 +92,9 @@ export async function POST(request: Request) {
   const settings = await getSettings();
   const tier = await resolvePublicTier();
   // Grill only. Checkout adds the kit fee when we provide materials.
+  const cuts = Array.isArray(parsed.data.cuts) ? parsed.data.cuts : [];
+  const finish = parsed.data.finish;
+  const stones = Boolean(parsed.data.stones);
   const estimate = calculateEstimate({
     arch: parsed.data.arch,
     teeth: parsed.data.teeth,
@@ -43,6 +102,10 @@ export async function POST(request: Request) {
     tier,
     appliedSpot: settings.applied_spot,
     metal,
+    karat: parsed.data.goldKarat ?? 10,
+    finish,
+    hasCuts: cuts.length > 0,
+    stones,
   });
 
   const toothCount = estimate.selectedToothCount;
@@ -55,21 +118,8 @@ export async function POST(request: Request) {
   }
 
   const quoteContact = (parsed.data.quoteContact ?? '').trim();
-  const ballpark =
-    !customRequest && (metal === 'gold' || metal === 'platinum')
-      ? calculateBallparkEstimate({
-          metal,
-          teeth: parsed.data.teeth,
-          goldKarat: parsed.data.goldKarat ?? 10,
-        })
-      : null;
-  const stones = Boolean(parsed.data.stones);
   const somethingElse = Boolean(parsed.data.somethingElse) || customRequest;
-  const cuts = Array.isArray(parsed.data.cuts) ? parsed.data.cuts : [];
-  const finish = parsed.data.finish;
   const goldColor = parsed.data.goldColor;
-  const finishBlocksDeposit =
-    metal === 'silver' && finish != null && finish !== 'polished';
   const hasCuts = cuts.length > 0;
 
   const custom_json = serializeCustomJson({
@@ -77,16 +127,7 @@ export async function POST(request: Request) {
     notes: parsed.data.customNotes ?? '',
     referenceUrl: parsed.data.customReferenceUrl ?? '',
     contactHandle: quoteContact,
-    ...(ballpark
-      ? {
-          ballpark: {
-            low: ballpark.low,
-            high: ballpark.high,
-            metal: ballpark.metal,
-            configVersion: ballpark.configVersion,
-          },
-        }
-      : {}),
+    ...(metal === 'gold' ? { goldKarat: parsed.data.goldKarat ?? 10 } : {}),
     ...(metal === 'gold' && goldColor ? { goldColor } : {}),
     ...(metal === 'silver' && finish ? { finish } : {}),
     ...(stones ? { stones: true } : {}),
@@ -95,19 +136,8 @@ export async function POST(request: Request) {
   });
 
   const quoteOnly =
-    customRequest ||
-    somethingElse ||
-    stones ||
-    hasCuts ||
-    finishBlocksDeposit ||
-    isQuoteOnlyMetal(metal) ||
-    estimate.quoteOnly;
-  const metalLabel =
-    ballpark?.metal === 'gold10k'
-      ? 'gold 10k'
-      : ballpark?.metal === 'gold14k'
-        ? 'gold 14k'
-        : metal;
+    customRequest || somethingElse || stones || isQuoteOnlyMetal(metal) || estimate.quoteOnly;
+  const metalLabel = metal === 'gold' ? `gold ${parsed.data.goldKarat ?? 10}k` : metal;
 
   try {
     const doc = await createDoc(col.designs, {
@@ -142,9 +172,21 @@ export async function POST(request: Request) {
             stones ? 'Stones: yes (upon request)' : '',
             somethingElse ? 'Something else: yes' : '',
             hasCuts ? `Cuts & textures: ${formatCutsList(cuts)}` : '',
-            ballpark
-              ? `Ballpark shown: ${formatBallparkRange(ballpark.low, ballpark.high)} (${ballpark.metal}, config ${ballpark.configVersion})`
-              : 'Ballpark shown: (none)',
+            ...quoteMathLines({
+              metal,
+              karat: parsed.data.goldKarat ?? 10,
+              teeth: parsed.data.teeth,
+              hasCuts,
+              stones,
+              custom: customRequest || somethingElse,
+              shown:
+                estimate.ballparkUsd != null
+                  ? estimate.ballparkUsd
+                  : estimate.priced && estimate.totalCents != null
+                    ? estimate.totalCents / 100
+                    : null,
+              rule: estimate.quoteRule,
+            }),
             `Arch: ${parsed.data.arch}`,
             `Teeth: ${teethEntries.length ? teethEntries.join(', ') : '(custom / none listed)'}`,
             customRequest || somethingElse

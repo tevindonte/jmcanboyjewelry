@@ -32,6 +32,8 @@ export type PriceSnapshot = {
 
 export type FulfillmentChoice = 'kit_mail' | 'local_impression' | 'dentist_scan';
 
+export type PreciousKarat = 10 | 14 | 18 | 22;
+
 export type EstimateInput = {
   arch: ArchChoice;
   teeth: TeethMap;
@@ -41,8 +43,16 @@ export type EstimateInput = {
   appliedSpot: number;
   /** Customer metal choice. Defaults to silver. */
   metal?: MetalId;
-  /** Friend / gold quote: manual total in cents overrides estimate. */
+  /** Admin manual total in cents. Replaces the calculated grill price. */
   priceOverrideCents?: number | null;
+  /** Karat when metal is gold. Default 10. */
+  karat?: PreciousKarat;
+  /** Silver finish. Adds the flat fee when metal is silver. */
+  finish?: 'polished' | 'black' | 'gold_plated' | null;
+  /** Cuts and textures: +$5 a tooth, capped at $40. */
+  hasCuts?: boolean;
+  /** Stones stay a quote. */
+  stones?: boolean;
 };
 
 /** Whether this fulfillment path includes the kit-materials fee in the deposit. */
@@ -79,6 +89,10 @@ export type EstimateResult = {
   selectedToothCount: number;
   displayLabel: string;
   priceSnapshot: PriceSnapshot | null;
+  /** Shown on gold/platinum window, deep cut, or cuts. Not a checkout price. */
+  ballparkUsd?: number | null;
+  /** Admin quote email. Not shown to customers. */
+  quoteRule?: string | null;
 };
 
 const STYLE_KEYS = ['plain', 'window', 'deepcut'] as const;
@@ -168,6 +182,125 @@ export function silverGrillUsd(toothCount: number, deepCutCount: number): number
   return base + extra;
 }
 
+/** Cuts and textures. Same dollars as a silver deep cut, on top of the metal price. */
+export function surfaceAddOnUsd(toothCount: number): number {
+  if (!Number.isInteger(toothCount) || toothCount <= 0) return 0;
+  return Math.min(
+    pricing.deepCutCapUsd,
+    toothCount * pricing.deepCutPerToothUsd,
+  );
+}
+
+function preciousRate(metal: 'gold' | 'platinum', karat: PreciousKarat) {
+  if (metal === 'platinum') return pricing.precious.platinum;
+  if (karat === 14) return pricing.precious.gold14k;
+  if (karat === 18) return pricing.precious.gold18k;
+  if (karat === 22) return pricing.precious.gold22k;
+  return pricing.precious.gold10k;
+}
+
+/**
+ * Instant gold or platinum price for average-size teeth.
+ * Window uses the plain volume. Deep-cut teeth use that volume × 1.17.
+ */
+export function preciousCastingUsd(opts: {
+  metal: 'gold' | 'platinum';
+  karat?: PreciousKarat;
+  toothCount: number;
+  deepCutCount?: number;
+}): number | null {
+  const toothCount = opts.toothCount;
+  if (!Number.isInteger(toothCount) || toothCount <= 0) return null;
+  const deep = Math.min(toothCount, Math.max(0, opts.deepCutCount ?? 0));
+  const plain = toothCount - deep;
+  const vol = pricing.precious.volumePerToothCm3;
+  const volume = plain * vol + deep * vol * pricing.precious.deepCutVolumeFactor;
+  const spec = preciousRate(opts.metal, opts.karat ?? 10);
+  return Math.round((spec.perCm3 * volume + spec.base) * 100) / 100;
+}
+
+export function preciousGrillUsd(opts: {
+  metal: 'gold' | 'platinum';
+  karat?: PreciousKarat;
+  toothCount: number;
+  deepCutCount?: number;
+}): number | null {
+  const toothCount = opts.toothCount;
+  if (!Number.isInteger(toothCount) || toothCount < 0) return null;
+  if (toothCount === 0) return 0;
+  const casting = preciousCastingUsd(opts);
+  if (casting == null) return null;
+  const spec = preciousRate(opts.metal, opts.karat ?? 10);
+  const raw = Math.max(
+    casting * spec.multiplier,
+    casting + pricing.precious.floorAddUsd,
+  );
+  const step = pricing.precious.roundToUsd;
+  return Math.round(raw / step) * step;
+}
+
+export type PreciousStyleQuote = {
+  rule: string;
+  castingUsd: number;
+  priceUsd: number;
+};
+
+/**
+ * Gold and platinum window, deep cut, or cuts stay a quote.
+ * The ballpark uses the same math as checkout, then we email a price.
+ * Plain sets return null (those check out).
+ */
+export function preciousStyleQuote(opts: {
+  metal: 'gold' | 'platinum';
+  karat?: PreciousKarat;
+  toothCount: number;
+  deepCutCount?: number;
+  windowCount?: number;
+  hasCuts?: boolean;
+}): PreciousStyleQuote | null {
+  const toothCount = opts.toothCount;
+  const deepCutCount = Math.max(0, opts.deepCutCount ?? 0);
+  const windowCount = Math.max(0, opts.windowCount ?? 0);
+  const hasCuts = Boolean(opts.hasCuts);
+  if (toothCount <= 0) return null;
+  if (windowCount <= 0 && deepCutCount <= 0 && !hasCuts) return null;
+  const plainPrice = preciousGrillUsd({
+    metal: opts.metal,
+    karat: opts.karat,
+    toothCount,
+    deepCutCount,
+  });
+  if (plainPrice == null) return null;
+  const priceUsd = plainPrice + (hasCuts ? surfaceAddOnUsd(toothCount) : 0);
+  const castingUsd =
+    preciousCastingUsd({
+      metal: opts.metal,
+      karat: opts.karat,
+      toothCount,
+      deepCutCount,
+    }) ?? 0;
+  const rules: string[] = [];
+  if (windowCount > 0) rules.push('window: price as plain');
+  if (deepCutCount > 0) {
+    rules.push('deep cut: plain casting × 1.17, then the checkout rule');
+  }
+  if (hasCuts) rules.push('cuts and textures: +$5 a tooth, up to $40');
+  return { rule: rules.join('. '), castingUsd, priceUsd };
+}
+
+/** True when this design must be Save & request quote. Silver styles stay false. */
+export function metalStyleNeedsQuote(opts: {
+  metal: MetalId;
+  teeth: TeethMap;
+  hasCuts?: boolean;
+}): boolean {
+  if (opts.metal !== 'gold' && opts.metal !== 'platinum') return false;
+  if (opts.hasCuts) return true;
+  return Object.values(opts.teeth).some(
+    (style) => style === 'window' || style === 'deepcut',
+  );
+}
+
 /** Live unit price in USD for a style at appliedSpot. Null while per-tooth rates are unset. */
 export function unitPriceUsd(
   style: 'plain' | 'window' | 'deepcut',
@@ -180,8 +313,8 @@ export function unitPriceUsd(
 }
 
 /**
- * Whether latest spot should move applied_spot (band crossed).
- * Admin "Apply" bypasses this.
+ * Whether spot has moved far enough to alert.
+ * Customer prices do not change from this. Admin "Apply" is separate.
  */
 export function shouldRepriceAppliedSpot(
   latestSpot: number,
@@ -308,11 +441,21 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
   const metalId = normalizeMetalId(input.metal);
   const plateUsd = platingFeePerToothUsd(metalId);
 
-  // Friend / quote-metal manual override
-  if (
-    input.priceOverrideCents != null &&
-    (tier === 'friend' || isQuoteOnlyMetal(metalId))
-  ) {
+  if (input.stones) {
+    const selectedToothCount = Object.values(input.teeth).filter(
+      (style) => style && style !== 'none',
+    ).length;
+    return unpricedResult({
+      tier,
+      metalId,
+      quoteOnly: true,
+      selectedToothCount,
+      displayLabel: 'Upon request',
+    });
+  }
+
+  // Admin manual total. Deposit is still the deposit percent. Kit is not added.
+  if (input.priceOverrideCents != null) {
     const totalCents = input.priceOverrideCents;
     const depositCents = Math.round((totalCents * pricing.depositPercent) / 100);
     const snapshot: PriceSnapshot = {
@@ -384,6 +527,7 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
 
   let selectedToothCount = 0;
   let deepCutCount = 0;
+  let windowCount = 0;
   let missingUnit = false;
 
   for (const [id, style] of Object.entries(input.teeth) as [ToothId, ToothStyle][]) {
@@ -395,9 +539,67 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
       continue;
     }
     if (style === 'deepcut') deepCutCount += 1;
+    if (style === 'window') windowCount += 1;
   }
 
-  const grillUsd = missingUnit ? null : silverGrillUsd(selectedToothCount, deepCutCount);
+  if (
+    !missingUnit &&
+    (metalId === 'gold' || metalId === 'platinum') &&
+    metalStyleNeedsQuote({
+      metal: metalId,
+      teeth: input.teeth,
+      hasCuts: input.hasCuts,
+    })
+  ) {
+    const quoted = preciousStyleQuote({
+      metal: metalId,
+      karat: input.karat ?? 10,
+      toothCount: selectedToothCount,
+      deepCutCount,
+      windowCount,
+      hasCuts: input.hasCuts,
+    });
+    if (quoted) {
+      return unpricedResult({
+        tier,
+        metalId,
+        quoteOnly: true,
+        selectedToothCount,
+        unitPricesUsd,
+        metalAdjustUsd: metalAdj,
+        displayLabel: `Ballpark ${formatUsd(quoted.priceUsd)}`,
+        ballparkUsd: quoted.priceUsd,
+        quoteRule: quoted.rule,
+      });
+    }
+  }
+
+  let grillUsd: number | null = null;
+  if (!missingUnit) {
+    if (metalId === 'gold' || metalId === 'platinum') {
+      grillUsd = preciousGrillUsd({
+        metal: metalId,
+        karat: input.karat ?? 10,
+        toothCount: selectedToothCount,
+        deepCutCount: 0,
+      });
+    } else {
+      grillUsd = silverGrillUsd(selectedToothCount, deepCutCount);
+      if (grillUsd != null && metalId === 'plating') {
+        grillUsd += pricing.finishAddOnUsd.gold_plated;
+      } else if (
+        grillUsd != null &&
+        metalId === 'silver' &&
+        input.finish &&
+        input.finish !== 'polished'
+      ) {
+        grillUsd += pricing.finishAddOnUsd[input.finish];
+      }
+    }
+    if (grillUsd != null && input.hasCuts) {
+      grillUsd += surfaceAddOnUsd(selectedToothCount);
+    }
+  }
   if (grillUsd === null) missingUnit = true;
 
   const platingFeeCents = usdToCents(plateUsd * selectedToothCount);
@@ -562,12 +764,14 @@ export function calculateEstimate(input: EstimateInput): EstimateResult {
 
 export function formatCents(cents: number | null | undefined, currency = 'usd'): string {
   if (cents === null || cents === undefined) return 'Quoted per order';
+  const dollars = cents / 100;
+  const whole = Number.isInteger(dollars);
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency.toUpperCase(),
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(dollars);
 }
 
 export function formatUsd(usd: number | null | undefined): string {

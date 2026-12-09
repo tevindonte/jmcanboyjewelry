@@ -17,8 +17,8 @@ import type { ArchChoice, OrderTier } from './pricing.config';
 export type QuickSetId = 'top4' | 'top6' | 'top8' | 'bottom6' | '6on6' | '8on8';
 /** Tooth styles + stones (stones is quote-only, not a priced ToothStyle). */
 export type QuickStyleId = 'plain' | 'window' | 'deepcut' | 'stones';
-export type QuickMetalParam = 'silver' | '10k' | '14k' | 'platinum';
-export type QuickGoldKarat = 10 | 14;
+export type QuickMetalParam = 'silver' | '10k' | '14k' | '18k' | '22k' | 'platinum';
+export type QuickGoldKarat = 10 | 14 | 18 | 22;
 export type QuickGoldColor = GoldColor;
 export type QuickFinishId = SilverFinishId;
 
@@ -137,12 +137,12 @@ export const QUICK_FINISHES: {
   {
     id: 'black',
     label: 'Black finish',
-    description: `Upon request. About $${pricing.finishAddOnUsd.black} on the silver price.`,
+    description: `+$${pricing.finishAddOnUsd.black} on the silver price.`,
   },
   {
     id: 'gold_plated',
     label: 'Gold plated',
-    description: `Upon request. About $${pricing.finishAddOnUsd.gold_plated} on the silver price.`,
+    description: `+$${pricing.finishAddOnUsd.gold_plated} on the silver price. Adds a few days. Touch-ups later are about $20.`,
   },
 ];
 
@@ -400,6 +400,8 @@ export function parseQuickMetalParam(raw: unknown): {
   if (raw === 'platinum') return { metal: 'platinum', goldKarat: 10 };
   if (raw === '10k') return { metal: 'gold', goldKarat: 10 };
   if (raw === '14k') return { metal: 'gold', goldKarat: 14 };
+  if (raw === '18k') return { metal: 'gold', goldKarat: 18 };
+  if (raw === '22k') return { metal: 'gold', goldKarat: 22 };
   return null;
 }
 
@@ -487,8 +489,14 @@ export function quickOrderCheckoutPath(opts: {
 }): 'deposit' | 'quote' {
   if (opts.somethingElse) return 'quote';
   if (opts.style === 'stones') return 'quote';
-  if (opts.finish && opts.finish !== 'polished') return 'quote';
-  if (opts.cuts && opts.cuts.length > 0) return 'quote';
+  if (
+    (opts.metal === 'gold' || opts.metal === 'platinum') &&
+    (opts.style === 'window' ||
+      opts.style === 'deepcut' ||
+      (opts.cuts != null && opts.cuts.length > 0))
+  ) {
+    return 'quote';
+  }
   return isQuoteOnlyMetal(opts.metal) ? 'quote' : 'deposit';
 }
 
@@ -502,6 +510,9 @@ export function estimateQuickOrder(opts: {
   appliedSpot: number;
   /** Default dentist_scan (grill only, no kit materials). */
   fulfillment?: 'local_impression' | 'kit_mail' | 'dentist_scan';
+  goldKarat?: QuickGoldKarat;
+  finish?: 'polished' | 'black' | 'gold_plated' | null;
+  hasCuts?: boolean;
 }): EstimateResult {
   let arch: ArchChoice;
   let teeth: TeethMap;
@@ -515,16 +526,17 @@ export function estimateQuickOrder(opts: {
     arch = archFromCounts(top, bottom);
     teeth = buildTeethFromCounts(top, bottom, opts.style);
   }
-  // Stones are upon request — use plating path so estimate stays quote-only.
-  const metalForEstimate =
-    opts.style === 'stones' ? 'plating' : opts.metal;
   return calculateEstimate({
     arch,
     teeth,
     fulfillment: opts.fulfillment ?? 'dentist_scan',
     tier: opts.tier,
     appliedSpot: opts.appliedSpot,
-    metal: metalForEstimate,
+    metal: opts.metal,
+    karat: opts.goldKarat,
+    finish: opts.finish,
+    hasCuts: opts.hasCuts,
+    stones: opts.style === 'stones',
   });
 }
 
@@ -536,22 +548,27 @@ export function estimateQuickOrderFromTeeth(opts: {
   tier: OrderTier;
   appliedSpot: number;
   fulfillment?: 'local_impression' | 'kit_mail' | 'dentist_scan';
+  goldKarat?: QuickGoldKarat;
+  finish?: 'polished' | 'black' | 'gold_plated' | null;
+  hasCuts?: boolean;
 }): EstimateResult {
-  const metalForEstimate =
-    opts.style === 'stones' ? 'plating' : opts.metal;
   return calculateEstimate({
     arch: archChoiceFromTeeth(opts.teeth),
     teeth: opts.teeth,
     fulfillment: opts.fulfillment ?? 'dentist_scan',
     tier: opts.tier,
     appliedSpot: opts.appliedSpot,
-    metal: metalForEstimate,
+    metal: opts.metal,
+    karat: opts.goldKarat,
+    finish: opts.finish,
+    hasCuts: opts.hasCuts,
+    stones: opts.style === 'stones',
   });
 }
 
 /**
  * Grill / due-today / rest for the default mailed-kit path.
- * Example Top 6 plain silver: grill $320, due today $195, rest $160.
+ * Example Top 6 plain silver: grill $320, due today $185, rest $160.
  */
 export function quickOrderKitDepositSummary(opts: {
   setId?: QuickSetId | null;
@@ -561,13 +578,16 @@ export function quickOrderKitDepositSummary(opts: {
   metal: MetalId;
   tier: OrderTier;
   appliedSpot: number;
+  goldKarat?: QuickGoldKarat;
+  finish?: 'polished' | 'black' | 'gold_plated' | null;
+  hasCuts?: boolean;
 }): {
   grillCents: number;
   kitCents: number;
   dueTodayCents: number;
   restCents: number;
 } | null {
-  if (opts.metal !== 'silver' || opts.style === 'stones') return null;
+  if (opts.style === 'stones') return null;
   const est = estimateQuickOrder({
     ...opts,
     fulfillment: 'kit_mail',
@@ -610,6 +630,11 @@ export function metalParamFromState(
 ): QuickMetalParam | null {
   if (metal === 'silver') return 'silver';
   if (metal === 'platinum') return 'platinum';
-  if (metal === 'gold') return goldKarat === 14 ? '14k' : '10k';
+  if (metal === 'gold') {
+    if (goldKarat === 14) return '14k';
+    if (goldKarat === 18) return '18k';
+    if (goldKarat === 22) return '22k';
+    return '10k';
+  }
   return null;
 }

@@ -45,8 +45,8 @@ describe('POST /api/estimate', () => {
     });
     expect(status).toBe(200);
     expect(Object.keys(json).sort()).toEqual(['high', 'low']);
-    expect(json.low).toBe(950);
-    expect(json.high).toBe(1150);
+    expect(json.low).toBe(850);
+    expect(json.high).toBe(850);
   });
 
   it('returns only low and high for 10k 16 plain', async () => {
@@ -55,8 +55,8 @@ describe('POST /api/estimate', () => {
       teeth: teethPlain(16),
     });
     expect(Object.keys(json).sort()).toEqual(['high', 'low']);
-    expect(json.low).toBe(2350);
-    expect(json.high).toBe(2750);
+    expect(json.low).toBe(2300);
+    expect(json.high).toBe(2300);
   });
 
   it('14k and platinum return numeric bands with only low/high', async () => {
@@ -71,17 +71,17 @@ describe('POST /api/estimate', () => {
     });
     expect(Object.keys(fourteen.json).sort()).toEqual(['high', 'low']);
     expect(Object.keys(plat.json).sort()).toEqual(['high', 'low']);
-    expect(fourteen.json.low).toBeGreaterThan(950);
-    expect(plat.json.low).toBeGreaterThan(2000);
+    expect(fourteen.json.low).toBe(1300);
+    expect(plat.json.low).toBe(1650);
   });
 
-  it('plating returns no estimate (null low/high only)', async () => {
+  it('plating returns the silver price plus $35', async () => {
     const { json } = await postEstimate({
       metal: 'plating',
       teeth: teethPlain(6),
     });
     expect(Object.keys(json).sort()).toEqual(['high', 'low']);
-    expect(json.low).toBeNull();
-    expect(json.high).toBeNull();
+    expect(json.low).toBe(355);
+    expect(json.high).toBe(355);
   });
 });

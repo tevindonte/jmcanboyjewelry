@@ -43,6 +43,8 @@ export type CustomRequestPayload = {
   ballpark?: BallparkSnapshot;
   /** Admin-saved final quote (price + inputs). */
   finalQuote?: FinalQuoteSnapshot;
+  /** Gold karat when metal is gold. */
+  goldKarat?: 10 | 14 | 18 | 22;
   /** Gold color when metal is gold. */
   goldColor?: GoldColor;
   /** Silver surface finish (polished / black / gold plated). */
@@ -51,9 +53,14 @@ export type CustomRequestPayload = {
   stones?: boolean;
   /** Quick-order “Something else” path. */
   somethingElse?: boolean;
-  /** Optional cuts & textures (upon request — quote only). */
+  /** Optional cuts & textures. Priced at +$5 a tooth, capped at $40. */
   cuts?: CutTextureId[];
 };
+
+function parseGoldKarat(value: unknown): 10 | 14 | 18 | 22 | undefined {
+  if (value === 10 || value === 14 || value === 18 || value === 22) return value;
+  return undefined;
+}
 
 function parseBallpark(raw: unknown): BallparkSnapshot | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -142,6 +149,7 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       typeof parsed.contactHandle === 'string' ? parsed.contactHandle.trim() : '';
     const ballpark = parseBallpark(parsed.ballpark);
     const finalQuote = parseFinalQuote(parsed.finalQuote);
+    const goldKarat = parseGoldKarat(parsed.goldKarat);
     const goldColor = parseGoldColor(parsed.goldColor);
     const finish = parseFinish(parsed.finish);
     const stones = parsed.stones === true ? true : undefined;
@@ -154,6 +162,7 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       !contactHandle &&
       !ballpark &&
       !finalQuote &&
+      goldKarat == null &&
       !goldColor &&
       !finish &&
       !stones &&
@@ -169,6 +178,7 @@ export function parseCustomJson(raw: unknown): CustomRequestPayload | null {
       ...(contactHandle ? { contactHandle } : {}),
       ...(ballpark ? { ballpark } : {}),
       ...(finalQuote ? { finalQuote } : {}),
+      ...(goldKarat ? { goldKarat } : {}),
       ...(goldColor ? { goldColor } : {}),
       ...(finish ? { finish } : {}),
       ...(stones ? { stones } : {}),
@@ -189,6 +199,7 @@ export function serializeCustomJson(payload: CustomRequestPayload): string {
     ...(contactHandle ? { contactHandle } : {}),
     ...(payload.ballpark ? { ballpark: payload.ballpark } : {}),
     ...(payload.finalQuote ? { finalQuote: payload.finalQuote } : {}),
+    ...(payload.goldKarat ? { goldKarat: payload.goldKarat } : {}),
     ...(payload.goldColor ? { goldColor: payload.goldColor } : {}),
     ...(payload.finish ? { finish: payload.finish } : {}),
     ...(payload.stones ? { stones: true } : {}),

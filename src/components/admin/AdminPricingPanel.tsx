@@ -83,9 +83,9 @@ export function AdminPricingPanel() {
     <section className="mt-6 rounded-lg border border-border p-4">
       <h2 className="font-display text-lg text-silver-bright">Pricing</h2>
       <p className="mt-1 text-sm text-text-muted">
-        Customer silver prices follow the tooth-count schedule (Dec 7, 2026), not a per-tooth
-        rate. Spot pass-through does not change that price until grams per tooth are set. On
-        free Render, type the spot in weekly. No cron needed.
+        Customer prices do not move with spot. Silver follows the tooth-count schedule. Gold
+        and platinum follow the average-tooth checkout price. A 5% spot move sends an alert
+        only. On free Render, type the spot in weekly. No cron needed.
       </p>
 
       <form onSubmit={submitManual} className="mt-4 flex flex-wrap items-end gap-2">

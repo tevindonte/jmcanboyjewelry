@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useBuilderStore } from '@/store/builder-store';
+import { metalStyleNeedsQuote } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import { siteConfig } from '@/lib/site.config';
 import type { SiteMode } from '@/lib/site.config';
@@ -40,14 +41,11 @@ export function SaveDesignPanel({ siteMode }: { siteMode: SiteMode }) {
   const errorRef = useRef<HTMLParagraphElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
-  const finishBlocksDeposit = metal === 'silver' && silverFinish !== 'polished';
-  const hasCuts = cuts.length > 0;
   const quoteOnly =
     customRequest ||
     stones ||
-    hasCuts ||
-    finishBlocksDeposit ||
-    isQuoteOnlyMetal(metal);
+    isQuoteOnlyMetal(metal) ||
+    metalStyleNeedsQuote({ metal, teeth, hasCuts: cuts.length > 0 });
   const accepting = siteMode === 'preorder' || siteMode === 'waitlist';
 
   useEffect(() => {

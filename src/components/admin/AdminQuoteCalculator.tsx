@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { calculateQuote, isGoldSpotStale, silverSiteSellUsd, type SiteSellFinish, type SiteSellStyle } from '@/lib/quote';
+import { calculateQuote, goldSpotMovePct, isGoldSpotStale, silverSiteSellUsd, type SiteSellFinish, type SiteSellStyle } from '@/lib/quote';
+import { preciousGrillUsd } from '@/lib/pricing';
 import {
   GOLD_SPOT_STALE_DAYS,
   quoteConfig,
@@ -29,7 +30,13 @@ function pct(n: number): string {
   return `${(n * 100).toFixed(1)}%`;
 }
 
-export function AdminQuoteCalculator() {
+export function AdminQuoteCalculator({
+  spotReferenceUsd = quoteConfig.goldSpot.ratesCheckedUsd,
+  spotReferenceAt = quoteConfig.goldSpot.ratesCheckedAt,
+}: {
+  spotReferenceUsd?: number | null;
+  spotReferenceAt?: string | null;
+}) {
   const [metal, setMetal] = useState<QuoteMetalId>('silver');
   const [volume, setVolume] = useState('0.82');
   const [teeth, setTeeth] = useState('6');
@@ -66,10 +73,19 @@ export function AdminQuoteCalculator() {
   }, [metal, volume, teeth, spot, margin, includeKit, competitor, needsSpot]);
 
   const { result, error } = computed;
+  const toothCount = Number(teeth);
   const siteSell =
     metal === 'silver'
-      ? silverSiteSellUsd({ teeth: Number(teeth), style, finish })
-      : null;
+      ? silverSiteSellUsd({ teeth: toothCount, style, finish })
+      : preciousGrillUsd({
+          metal: metal === 'platinum' ? 'platinum' : 'gold',
+          karat: metal === 'gold14k' ? 14 : 10,
+          toothCount,
+          deepCutCount: style === 'deepcut' ? toothCount : 0,
+        });
+  const spotMove = goldSpotMovePct(Number(spot), spotReferenceUsd ?? undefined);
+  const spotAlert =
+    spotMove != null && spotMove >= quoteConfig.goldSpot.alertPct;
   const sellPrice =
     sellDraft ??
     (siteSell != null
@@ -87,6 +103,17 @@ export function AdminQuoteCalculator() {
           Internal only. Not shown on the public site. Constants:{' '}
           <code className="text-xs text-steel">src/lib/quote.config.ts</code>
         </p>
+        {spotAlert && (
+          <p
+            role="alert"
+            className="mt-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+          >
+            Spot is {spotMove?.toFixed(1)}% off the rate check (
+            ${(spotReferenceUsd ?? quoteConfig.goldSpot.ratesCheckedUsd).toFixed(2)} on{' '}
+            {spotReferenceAt ?? quoteConfig.goldSpot.ratesCheckedAt}). Customer prices do not move on their own.
+            Recheck before you quote.
+          </p>
+        )}
         {spotStale && (
           <p
             role="alert"

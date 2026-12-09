@@ -9,16 +9,14 @@ import { SaveDesignPanel } from '@/components/builder/SaveDesignPanel';
 import { useBuilderStore } from '@/store/builder-store';
 import {
   finishLabel,
-  formatBallparkRange,
   goldColorLabel,
   type GoldColor,
 } from '@/lib/custom-request';
 import {
-  CUTS_QUOTE_NOTE,
   formatCutsList,
   type CutTextureId,
 } from '@/lib/cuts.config';
-import { formatCents, silverGrillUsd, type TeethMap, type ToothId } from '@/lib/pricing';
+import { formatCents, formatUsd, silverGrillUsd, type TeethMap, type ToothId } from '@/lib/pricing';
 import { isQuoteOnlyMetal, pricing } from '@/lib/pricing.config';
 import type { MetalId, OrderTier } from '@/lib/pricing.config';
 import type { SiteMode } from '@/lib/site.config';
@@ -375,6 +373,9 @@ export function QuickOrderFlow({
             metal,
             tier,
             appliedSpot,
+            goldKarat,
+            finish: metal === 'silver' ? finish : null,
+            hasCuts,
           })
         : estimateQuickOrder({
             setId,
@@ -384,6 +385,9 @@ export function QuickOrderFlow({
             metal,
             tier,
             appliedSpot,
+            goldKarat,
+            finish: metal === 'silver' ? finish : null,
+            hasCuts,
           })
       : null;
 
@@ -396,32 +400,20 @@ export function QuickOrderFlow({
     appliedSpot,
   });
 
+  const checkoutOpen =
+    metal != null &&
+    style != null &&
+    quickOrderCheckoutPath({
+      metal,
+      style,
+      somethingElse,
+      cuts,
+    }) === 'deposit';
+
   const kitSummary =
-    hasArchSelection &&
-    style &&
-    metal === 'silver' &&
-    !stones &&
-    !hasCuts &&
-    finish === 'polished' &&
-    !somethingElse &&
-    !teethOverride
-      ? quickOrderKitDepositSummary({
-          setId,
-          topCount,
-          bottomCount,
-          style,
-          metal,
-          tier,
-          appliedSpot,
-        })
-      : hasArchSelection &&
-          style &&
-          metal === 'silver' &&
-          !stones &&
-          !hasCuts &&
-          finish === 'polished' &&
-          !somethingElse &&
-          teethOverride
+    checkoutOpen &&
+    hasArchSelection && style && metal && !stones && !somethingElse
+      ? teethOverride
         ? (() => {
             const est = estimateQuickOrderFromTeeth({
               teeth: teethOverride,
@@ -430,6 +422,9 @@ export function QuickOrderFlow({
               tier,
               appliedSpot,
               fulfillment: 'kit_mail',
+              goldKarat,
+              finish: metal === 'silver' ? finish : null,
+              hasCuts,
             });
             if (!est.priced || est.totalCents == null || est.depositCents == null) {
               return null;
@@ -444,7 +439,19 @@ export function QuickOrderFlow({
                 est.balanceCents ?? grillCents - (est.depositCents - kitCents),
             };
           })()
-        : null;
+        : quickOrderKitDepositSummary({
+            setId,
+            topCount,
+            bottomCount,
+            style,
+            metal,
+            tier,
+            appliedSpot,
+            goldKarat,
+            finish: metal === 'silver' ? finish : null,
+            hasCuts,
+          })
+      : null;
 
   useEffect(() => {
     if (
@@ -612,12 +619,10 @@ export function QuickOrderFlow({
   const quoteOnly =
     somethingElse ||
     stones ||
-    hasCuts ||
     (metal
       ? quickOrderCheckoutPath({
           metal,
           style,
-          finish: metal === 'silver' ? finish : 'polished',
           somethingElse,
           cuts,
         }) === 'quote'
@@ -626,22 +631,11 @@ export function QuickOrderFlow({
   function pricePreviewLabel(): string {
     if (somethingElse || stones) return 'Upon request';
     if (!metal) return '';
-    if (finish !== 'polished' && metal === 'silver') {
-      const add = pricing.finishAddOnUsd[finish];
-      const grill = estimate?.afterDiscountCents;
-      if (grill != null) {
-        const label = `Ballpark ${formatCents(grill + Math.round(add * 100))}`;
-        return hasCuts ? `${label} · ${CUTS_QUOTE_NOTE}` : label;
-      }
-      return 'Upon request';
-    }
-    if (isQuoteOnlyMetal(metal)) {
-      if (ballpark) return `Ballpark: ${formatBallparkRange(ballpark.low, ballpark.high)}`;
-      return 'Quoted per order';
+    if (estimate?.ballparkUsd != null) {
+      return `Ballpark ${formatUsd(estimate.ballparkUsd)}`;
     }
     if (estimate?.priced && estimate.totalCents != null) {
-      const base = formatCents(estimate.totalCents);
-      return hasCuts ? `${base} · ${CUTS_QUOTE_NOTE}` : base;
+      return formatCents(estimate.totalCents);
     }
     return '';
   }
@@ -1013,23 +1007,23 @@ export function QuickOrderFlow({
               },
               {
                 value: 'gold' as const,
-                label: 'Gold, quoted per order',
+                label: 'Gold',
                 children: (
                   <>
                     <span className="text-base font-medium">Gold</span>
                     <span className="text-xs text-steel">
-                      10k / 14k · Yellow, White, or Rose · quote
+                      10k, 14k, 18k, or 22k · yellow, white, or rose
                     </span>
                   </>
                 ),
               },
               {
                 value: 'platinum' as const,
-                label: 'Platinum, quoted per order',
+                label: 'Platinum',
                 children: (
                   <>
                     <span className="text-base font-medium">Platinum</span>
-                    <span className="text-xs text-steel">Quoted per order</span>
+                    <span className="text-xs text-steel">Order now</span>
                   </>
                 ),
               },
@@ -1041,7 +1035,7 @@ export function QuickOrderFlow({
               <fieldset>
                 <legend className="text-sm text-text-muted">Karat</legend>
                 <div className="mt-2 flex gap-2">
-                  {([10, 14] as const).map((k) => (
+                  {([10, 14, 18, 22] as const).map((k) => (
                     <button
                       key={k}
                       type="button"
@@ -1081,9 +1075,12 @@ export function QuickOrderFlow({
                 </div>
               </fieldset>
               <p className="text-sm text-silver-bright" aria-live="polite">
-                {ballpark
-                  ? `Ballpark: ${formatBallparkRange(ballpark.low, ballpark.high)}`
-                  : 'Quoted per order'}
+                {pricePreviewLabel() || 'Pick a set to see the price'}
+              </p>
+              <p className="text-xs leading-relaxed text-steel">
+                White, yellow, and rose are the same price. This is for average-size teeth. If
+                your scan is much heavier, we tell you before we cast. Not dental gold, not
+                permanent.
               </p>
               <button
                 type="button"
@@ -1100,10 +1097,10 @@ export function QuickOrderFlow({
               {pricePreviewLabel()}
             </p>
           )}
-          {metal && isQuoteOnlyMetal(metal) && metal !== 'plating' && (
+          {metal === 'platinum' && (
             <p className="mt-2 text-sm text-steel">
-              Estimate only. Your final price is emailed to you and depends on the weight and the
-              metal price that day.
+              This is for average-size teeth. If your scan is much heavier, we tell you before we
+              cast.
             </p>
           )}
           <button

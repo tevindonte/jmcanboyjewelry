@@ -43,6 +43,9 @@ export function BuilderShell({
     foundingRemaining > 0 && isFoundingDiscountActive() ? 'founding' : 'standard';
   const arch = useBuilderStore((s) => s.arch);
   const metal = useBuilderStore((s) => s.metal);
+  const goldKarat = useBuilderStore((s) => s.goldKarat);
+  const silverFinish = useBuilderStore((s) => s.silverFinish);
+  const cuts = useBuilderStore((s) => s.cuts);
   const teeth = useBuilderStore((s) => s.teeth);
   const estimate = useMemo(
     () =>
@@ -53,8 +56,11 @@ export function BuilderShell({
         tier,
         appliedSpot,
         metal,
+        karat: goldKarat,
+        finish: metal === 'silver' ? silverFinish : null,
+        hasCuts: cuts.length > 0,
       }),
-    [arch, teeth, tier, appliedSpot, metal],
+    [arch, teeth, tier, appliedSpot, metal, goldKarat, silverFinish, cuts],
   );
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]">

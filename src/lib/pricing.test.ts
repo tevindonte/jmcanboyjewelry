@@ -3,6 +3,7 @@ import { pricing, normalizeMetalId } from './pricing.config';
 import { withFoundingDiscountEnabled } from './founding-test-utils';
 import {
   calculateEstimate,
+  preciousGrillUsd,
   silverGrillUsd,
   teethToPassMinimum,
   unitPriceForMetalUsd,
@@ -84,27 +85,52 @@ describe('calculateEstimate', () => {
     expect(result.totalCents).toBe(32000);
   });
 
-  it('legacy vermeil maps to plating and is quote-only', () => {
+  it('gold plating is the silver price plus $35', () => {
     expect(normalizeMetalId('vermeil')).toBe('plating');
-    expect(unitPriceForMetalUsd('plain', spot, 'plating')).toBeNull();
-
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
       fulfillment: 'dentist_scan',
-      tier: 'founding',
+      tier: 'standard',
       appliedSpot: spot,
       metal: 'plating',
     });
-
-    expect(result.priced).toBe(false);
-    expect(result.quoteOnly).toBe(true);
-    expect(result.metalId).toBe('plating');
-    expect(result.totalCents).toBeNull();
+    expect(result.priced).toBe(true);
+    expect(result.quoteOnly).toBe(false);
+    expect(result.totalCents).toBe(35500);
   });
 
-  it('platinum is quote-only', () => {
-    const result = calculateEstimate({
+  it('plain gold and platinum use the average-tooth checkout price', () => {
+    const gold = calculateEstimate({
+      arch: 'top',
+      teeth: top6Plain,
+      fulfillment: 'dentist_scan',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'gold',
+      karat: 10,
+    });
+    expect(gold.priced).toBe(true);
+    expect(gold.totalCents).toBe(85000);
+    expect(gold.depositCents).toBe(42500);
+
+    const fourteen = calculateEstimate({
+      arch: 'both',
+      teeth: Object.fromEntries(
+        [2, 3, 4, 5, 6, 7, 8].flatMap((n) => [
+          [`U${n}`, 'plain'],
+          [`L${n}`, 'plain'],
+        ]),
+      ),
+      fulfillment: 'dentist_scan',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'gold',
+      karat: 14,
+    });
+    expect(fourteen.totalCents).toBe(305000);
+
+    const platinum = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
       fulfillment: 'dentist_scan',
@@ -112,28 +138,59 @@ describe('calculateEstimate', () => {
       appliedSpot: spot,
       metal: 'platinum',
     });
-    expect(result.priced).toBe(false);
-    expect(result.quoteOnly).toBe(true);
-    expect(result.metalId).toBe('platinum');
+    expect(platinum.priced).toBe(true);
+    expect(platinum.totalCents).toBe(165000);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 10, toothCount: 2 })).toBe(400);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 10, toothCount: 8 })).toBe(1150);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 10, toothCount: 12 })).toBe(1700);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 10, toothCount: 16 })).toBe(2300);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 18, toothCount: 14 })).toBe(3700);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 22, toothCount: 14 })).toBe(5450);
+    expect(preciousGrillUsd({ metal: 'platinum', toothCount: 14 })).toBe(3850);
+    expect(preciousGrillUsd({ metal: 'gold', karat: 14, toothCount: 14 })).toBe(3050);
+    expect(preciousGrillUsd({ metal: 'platinum', toothCount: 2 })).toBe(650);
   });
 
-  it('gold is quote-only and never priced for Stripe', () => {
+  it('gold and platinum window, deep cut, and cuts are a ballpark quote', () => {
+    const windowTeeth: TeethMap = { ...top6Plain, U2: 'window' };
+    const quoted = calculateEstimate({
+      arch: 'top',
+      teeth: windowTeeth,
+      fulfillment: 'dentist_scan',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'gold',
+      karat: 10,
+    });
+    expect(quoted.quoteOnly).toBe(true);
+    expect(quoted.priced).toBe(false);
+    expect(quoted.ballparkUsd).toBe(850);
+    expect(quoted.quoteRule).toContain('window');
+
+    const silverWindow = calculateEstimate({
+      arch: 'top',
+      teeth: windowTeeth,
+      fulfillment: 'dentist_scan',
+      tier: 'standard',
+      appliedSpot: spot,
+      metal: 'silver',
+    });
+    expect(silverWindow.quoteOnly).toBe(false);
+    expect(silverWindow.priced).toBe(true);
+  });
+
+  it('stones stay a quote', () => {
     const result = calculateEstimate({
       arch: 'top',
       teeth: top6Plain,
       fulfillment: 'dentist_scan',
-      tier: 'founding',
+      tier: 'standard',
       appliedSpot: spot,
-      metal: 'gold',
+      metal: 'silver',
+      stones: true,
     });
-
     expect(result.priced).toBe(false);
     expect(result.quoteOnly).toBe(true);
-    expect(result.metalId).toBe('gold');
-    expect(result.totalCents).toBeNull();
-    expect(result.depositCents).toBeNull();
-    expect(result.displayLabel).toBe('Quoted per order');
-    expect(unitPriceForMetalUsd('plain', spot, 'gold')).toBeNull();
   });
 
   it('gold with admin override becomes priced', () => {
@@ -261,7 +318,7 @@ describe('calculateEstimate', () => {
     expect(sixteen.totalCents).toBe(66000);
   });
 
-  it('6 on 6 plain with a kit is $500 grill, $285 deposit, $250 balance', () => {
+  it('6 on 6 plain with a kit is $500 grill, $275 deposit, $250 balance', () => {
     const teeth: TeethMap = {};
     for (const n of [2, 3, 4, 5, 6, 7] as const) {
       teeth[`U${n}`] = 'plain';
@@ -275,9 +332,9 @@ describe('calculateEstimate', () => {
       appliedSpot: spot,
     });
     expect(result.afterDiscountCents).toBe(50000);
-    expect(result.kitFeeCents).toBe(3500);
-    expect(result.totalCents).toBe(53500);
-    expect(result.depositCents).toBe(28500);
+    expect(result.kitFeeCents).toBe(2500);
+    expect(result.totalCents).toBe(52500);
+    expect(result.depositCents).toBe(27500);
     expect(result.balanceCents).toBe(25000);
   });
 });

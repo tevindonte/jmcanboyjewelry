@@ -18,8 +18,8 @@ export const pricing = {
   deepCutPerToothUsd: 5,
   deepCutCapUsd: 40,
   /**
-   * Finish add-ons on silver. Still upon request (not checkout).
-   * Ballpark only: the customer sees this, then sends a request.
+   * Finish add-ons on silver. Instant checkout.
+   * Gold plating adds a few days. A later touch-up is about $20.
    */
   finishAddOnUsd: {
     black: 25,
@@ -42,7 +42,7 @@ export const pricing = {
    * A dentist scan has no kit fee unless we also provide kit materials.
    * There is no separate scan-plus-materials path: dentist_scan omits the fee.
    */
-  kitFee: 35 as number | null,
+  kitFee: 25 as number | null,
   kitCreditedToBalance: false,
   /** Fulfillment paths that include the kit fee because we provide materials. */
   kitFeeFulfillments: ['kit_mail', 'local_impression'] as const,
@@ -79,15 +79,34 @@ export const pricing = {
     },
     passThrough: {
       enabled: true,
-      repriceBandPct: 15,
+      /** Alert threshold only. Customer prices do not move with spot. */
+      repriceBandPct: 5,
       minChangePerToothUsd: 1,
       roundToUsd: 1,
     },
   },
   /**
+   * Instant checkout for plain gold and platinum (Dec 8, 2026).
+   * Volume is 0.14 cm³ per tooth. Window uses the same volume as plain.
+   * Deep cut uses that volume × 1.17, then the same price rule.
+   * price = nearest $50 of max(casting × multiplier, casting + $180).
+   * casting = rate × volume + base. Do not show these rates to customers.
+   */
+  precious: {
+    volumePerToothCm3: 0.14,
+    deepCutVolumeFactor: 1.17,
+    floorAddUsd: 180,
+    roundToUsd: 50,
+    gold10k: { perCm3: 709.5, base: 3.75, multiplier: 1.43 },
+    gold14k: { perCm3: 1241.26, base: 3.75, multiplier: 1.25 },
+    gold18k: { perCm3: 1574.4, base: 3.75, multiplier: 1.2 },
+    gold22k: { perCm3: 2407.39, base: 3.75, multiplier: 1.15 },
+    platinum: { perCm3: 1605, base: 42, multiplier: 1.2 },
+  },
+  /**
    * Customer metal choice.
-   * Silver: instant checkout. Gold / platinum: quoted per order.
-   * Gold plating + stones: upon request. Not dental gold, not permanent.
+   * Silver, gold, platinum, and gold plating: instant checkout.
+   * Stones stay upon request. Not dental gold, not permanent.
    */
   metals: {
     silver: {
@@ -97,20 +116,17 @@ export const pricing = {
     gold: {
       label: 'Gold',
       shortLabel: 'Gold',
-      quoteOnly: true as const,
-      hint: 'Quoted per order · not dental / not permanent',
+      hint: 'Order now · not dental / not permanent',
     },
     platinum: {
       label: 'Platinum',
       shortLabel: 'Platinum',
-      quoteOnly: true as const,
-      hint: 'Quoted per order',
+      hint: 'Order now',
     },
     plating: {
       label: 'Gold plating',
       shortLabel: 'Plating',
-      quoteOnly: true as const,
-      hint: 'Upon request · about $35',
+      hint: 'Silver price + $35 · adds a few days',
     },
   },
 } as const;

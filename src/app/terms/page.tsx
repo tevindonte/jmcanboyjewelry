@@ -48,7 +48,7 @@ export default function TermsPage() {
         </p>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           If your impression is unusable, we&apos;ll tell you why and send one replacement kit with
-          no second kit fee. Additional replacement kits are $35 each. In-person retakes are free.
+          no second kit fee. Additional replacement kits are ${pricing.kitFee ?? 25} each. In-person retakes are free.
           If a finished sterling
           silver piece doesn&apos;t fit because of our work, we&apos;ll adjust or remake it once at
           no charge. If the problem is from an unusable or rushed impression, a remake is quoted

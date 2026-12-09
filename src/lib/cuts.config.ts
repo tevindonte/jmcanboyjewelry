@@ -1,6 +1,6 @@
 /**
- * Optional surface cuts & textures — upon request, quoted separately.
- * Not part of per-tooth silver pricing.
+ * Optional surface cuts and textures.
+ * Added on the plain price: $5 a tooth, capped at $40.
  */
 export const CUT_TEXTURES = [
   { id: 'diamond', label: 'Diamond cut' },
@@ -11,9 +11,9 @@ export const CUT_TEXTURES = [
 
 export type CutTextureId = (typeof CUT_TEXTURES)[number]['id'];
 
-export const CUTS_GROUP_LABEL = 'Cuts & textures (upon request)';
-export const CUTS_GROUP_NOTE = "Tell us what you want, we'll quote it.";
-export const CUTS_QUOTE_NOTE = 'cuts & textures quoted separately';
+export const CUTS_GROUP_LABEL = 'Cuts & textures';
+export const CUTS_GROUP_NOTE = 'Adds $5 a tooth, up to $40.';
+export const CUTS_QUOTE_NOTE = 'adds $5 a tooth, up to $40';
 
 export function isCutTextureId(value: unknown): value is CutTextureId {
   return (

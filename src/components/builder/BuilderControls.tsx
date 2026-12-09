@@ -8,6 +8,7 @@ import {
   calculateEstimate,
   formatCents,
   formatUsd,
+  metalStyleNeedsQuote,
   isPricedStyle,
   teethToPassMinimum,
   toothIdsForArch,
@@ -22,12 +23,12 @@ import { CustomRequestPanel } from './CustomRequestPanel';
 
 const METAL_CARDS: { id: MetalId; label: string; hint: string }[] = [
   { id: 'silver', label: 'Silver', hint: 'Sterling · order now' },
-  { id: 'gold', label: 'Gold', hint: 'Jewelry gold · quote' },
-  { id: 'platinum', label: 'Platinum', hint: 'Quoted per order' },
+  { id: 'gold', label: 'Gold', hint: 'Order now · not dental' },
+  { id: 'platinum', label: 'Platinum', hint: 'Order now' },
   {
     id: 'plating',
     label: 'Gold plating',
-    hint: `Upon request · about $${pricing.finishAddOnUsd.gold_plated}`,
+    hint: `Silver price + $${pricing.finishAddOnUsd.gold_plated} · adds a few days`,
   },
 ];
 
@@ -108,6 +109,7 @@ export function BuilderControls({
   const arch = useBuilderStore((s) => s.arch);
   const metal = useBuilderStore((s) => s.metal);
   const goldKarat = useBuilderStore((s) => s.goldKarat);
+  const silverFinish = useBuilderStore((s) => s.silverFinish);
   const teeth = useBuilderStore((s) => s.teeth);
   const selected = useBuilderStore((s) => s.selected);
   const pendingStyle = useBuilderStore((s) => s.pendingStyle);
@@ -134,6 +136,9 @@ export function BuilderControls({
     tier,
     appliedSpot,
     metal,
+    karat: goldKarat,
+    finish: metal === 'silver' ? silverFinish : null,
+    hasCuts: cuts.length > 0,
   });
 
   const activeId = selected.length === 1 ? selected[0] : null;
@@ -142,15 +147,11 @@ export function BuilderControls({
   const empty = pricedCount === 0;
   const hasCuts = cuts.length > 0;
   const quoteOnly =
-    customRequest || hasCuts || isQuoteOnlyMetal(metal);
-  /** Silver base still shows when only cuts force the quote path. */
-  const showSilverBaseWithCuts =
-    hasCuts && metal === 'silver' && !customRequest && !empty && estimate.priced;
-  const ballparkEligible =
-    !customRequest &&
-    !hasCuts &&
-    (metal === 'gold' || metal === 'platinum') &&
-    pricedCount > 0;
+    customRequest ||
+    isQuoteOnlyMetal(metal) ||
+    metalStyleNeedsQuote({ metal, teeth, hasCuts: cuts.length > 0 });
+  const showSilverBaseWithCuts = false;
+  const ballparkEligible = false;
 
   useEffect(() => {
     if (!ballparkEligible) {
@@ -273,14 +274,14 @@ export function BuilderControls({
           }))}
         />
         <p className="mt-2 text-xs text-steel">
-          Removable jewelry only. Not dental gold, not permanent. Gold and platinum by quote.
-          Plating and stones (diamond, CZ, moissanite, etc.) upon request.
+          Removable jewelry only. Not dental gold, not permanent. Stones (diamond, CZ,
+          moissanite, etc.) upon request.
         </p>
         {metal === 'gold' && (
           <RadioGroup
             label="Gold karat"
-            value={String(goldKarat) as '10' | '14'}
-            onChange={(k) => setGoldKarat(Number(k) as 10 | 14)}
+            value={String(goldKarat) as '10' | '14' | '18' | '22'}
+            onChange={(k) => setGoldKarat(Number(k) as 10 | 14 | 18 | 22)}
             className="mt-3 flex gap-2"
             optionClassName={(selected) =>
               [
@@ -293,6 +294,8 @@ export function BuilderControls({
             options={[
               { value: '10' as const, label: '10k' },
               { value: '14' as const, label: '14k' },
+              { value: '18' as const, label: '18k' },
+              { value: '22' as const, label: '22k' },
             ]}
           />
         )}
@@ -338,7 +341,9 @@ export function BuilderControls({
               s.id === 'window'
                 ? 'Same as plain'
                 : s.id === 'deepcut'
-                  ? `+$${pricing.deepCutPerToothUsd}/tooth, max +$${pricing.deepCutCapUsd}`
+                  ? metal === 'gold' || metal === 'platinum'
+                    ? 'Priced with the set'
+                    : `+$${pricing.deepCutPerToothUsd}/tooth, max +$${pricing.deepCutCapUsd}`
                   : 'By set size';
             return {
               value: s.id,
@@ -448,13 +453,23 @@ export function BuilderControls({
           </>
         ) : quoteOnly ? (
           <>
-            {metal === 'plating' || customRequest ? (
+            {estimate.ballparkUsd != null ? (
+              <>
+                <p className="font-display text-xl text-silver-bright">
+                  Ballpark {formatUsd(estimate.ballparkUsd)}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-steel">
+                  Estimate only. Save and request a quote. We email the final price.
+                  Average-size teeth. Not dental gold, not permanent.
+                </p>
+              </>
+            ) : metal === 'plating' || customRequest ? (
               <>
                 <p className="font-display text-xl text-silver-bright">Upon request</p>
                 <p className="mt-2 text-sm leading-relaxed text-steel">
                   {customRequest
                     ? 'Custom request. Save your notes and we will email a price.'
-                    : 'Gold plating is upon request. Save your design and we will email a price. Stones upon request.'}
+                    : 'Stones are upon request. Save your design and we will email a price.'}
                 </p>
               </>
             ) : ballparkEligible && ballpark ? (
@@ -471,7 +486,7 @@ export function BuilderControls({
               <>
                 <p className="font-display text-xl text-silver-bright">Quoted per order</p>
                 <p className="mt-2 text-sm leading-relaxed text-steel">
-                  {`${pricing.metals[metal].shortLabel} is quoted per order. Save your design and we will email a price. Plating and stones upon request.`}
+                  {`${pricing.metals[metal].shortLabel} is quoted per order. Save your design and we will email a price.`}
                 </p>
               </>
             )}
@@ -538,6 +553,17 @@ export function BuilderControls({
             <p className="mt-2 text-xs text-steel-dim">
               Deposit {formatCents(estimate.depositCents)}
             </p>
+            {(metal === 'gold' || metal === 'platinum') && (
+              <p className="mt-2 text-xs leading-relaxed text-steel">
+                Average-size teeth. If your scan is much heavier, we tell you before we cast.
+                White, yellow, and rose are the same price.
+              </p>
+            )}
+            {(metal === 'plating' || (metal === 'silver' && silverFinish === 'gold_plated')) && (
+              <p className="mt-2 text-xs leading-relaxed text-steel">
+                Gold plating adds a few days. Touch-ups later are about $20.
+              </p>
+            )}
           </>
         )}
       </div>

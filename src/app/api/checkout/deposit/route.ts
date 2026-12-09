@@ -118,24 +118,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (custom?.cuts && custom.cuts.length > 0) {
-    return NextResponse.json(
-      {
-        error:
-          'Cuts & textures are upon request and cannot check out online. We will email a price.',
-      },
-      { status: 400 },
-    );
-  }
-  if (custom?.finish && custom.finish !== 'polished') {
-    return NextResponse.json(
-      {
-        error:
-          'This finish is upon request and cannot check out online. We will email a price.',
-      },
-      { status: 400 },
-    );
-  }
   if (isQuoteOnlyMetal(metal)) {
     return NextResponse.json(
       {
@@ -154,6 +136,10 @@ export async function POST(request: Request) {
     tier,
     appliedSpot: settings.applied_spot,
     metal,
+    karat: custom?.goldKarat ?? 10,
+    finish: custom?.finish,
+    hasCuts: Boolean(custom?.cuts?.length),
+    stones: Boolean(custom?.stones),
   });
 
   if (estimate.selectedToothCount === 0) {
@@ -163,7 +149,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!estimate.priced || estimate.depositCents == null || estimate.totalCents == null) {
+  if (estimate.quoteOnly || !estimate.priced || estimate.depositCents == null || estimate.totalCents == null) {
     return NextResponse.json(
       {
         error: 'Pricing is not available for this design yet. Email us for a quote.',
@@ -274,7 +260,7 @@ export async function POST(request: Request) {
             unit_amount: estimate.depositCents,
             product_data: {
               name: 'JMCANBOY Jewelry deposit',
-              description: 'Deposit for custom sterling grill',
+              description: 'Deposit for a custom grill',
             },
           },
         },

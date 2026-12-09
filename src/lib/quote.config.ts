@@ -49,7 +49,7 @@ export const quoteConfig = {
   targetMarginDefault: 0.25,
   kit: {
     /** Customer-facing kit price (separate from grill margin) */
-    price: 35,
+    price: 25,
     /** Your estimated kit cost all-in */
     cost: 30,
   },
@@ -77,6 +77,13 @@ export const quoteConfig = {
     usdPerTroyOz: 3631.2,
     /** ISO date (YYYY-MM-DD) of the last manual spot update */
     updatedAt: '2026-11-24',
+    /**
+     * Spot when checkout rates were last checked (Dec 8, 2026).
+     * Do not change this just to type today's spot. Alert at 5%. Prices stay put.
+     */
+    ratesCheckedUsd: 3631.2,
+    ratesCheckedAt: '2026-11-23',
+    alertPct: 5,
   },
 
   /** Bump when volumes, margin band, or spot rules that affect public ballparks change. */

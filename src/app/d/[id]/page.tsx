@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { getSettings, resolvePublicTier } from '@/lib/settings';
-import { calculateEstimate, formatCents, type TeethMap } from '@/lib/pricing';
+import { calculateEstimate, formatCents, formatUsd, type TeethMap } from '@/lib/pricing';
 import {
   normalizeMetalId,
   isQuoteOnlyMetal,
@@ -32,17 +32,25 @@ export default async function DesignSharePage({
   const settings = await getSettings();
   const tier = await resolvePublicTier();
   // Grill only. Checkout adds the kit fee when we provide materials.
+  const storedCustom = parseCustomJson(design.custom_json);
   const estimate = calculateEstimate({
     arch: design.arch as ArchChoice,
     teeth,
     fulfillment: 'dentist_scan',
     tier,
     appliedSpot: settings.applied_spot,
+    karat: storedCustom?.goldKarat ?? 10,
+    finish: storedCustom?.finish,
+    hasCuts: Boolean(storedCustom?.cuts?.length),
+    stones: Boolean(storedCustom?.stones),
     metal,
   });
 
-  const custom = toPublicCustom(parseCustomJson(design.custom_json));
-  const quoteOnly = Boolean(custom?.enabled) || isQuoteOnlyMetal(metal);
+  const custom = toPublicCustom(storedCustom);
+  const quoteOnly =
+    Boolean(custom?.enabled || custom?.stones || custom?.somethingElse) ||
+    isQuoteOnlyMetal(metal) ||
+    estimate.quoteOnly;
   const cta = quoteOnly
     ? { href: `/build`, label: 'Design Your Grillz' }
     : settings.site_mode === 'closed'
@@ -64,7 +72,9 @@ export default async function DesignSharePage({
         <h1 className="font-display text-3xl font-bold text-silver-bright">Saved design</h1>
         <p className="mt-2 text-text-muted">
           Read-only preview · {metalLabel}. Estimate:{' '}
-          {estimate.quoteOnly ? (
+          {estimate.ballparkUsd != null ? (
+            <span className="text-silver-bright">Ballpark {formatUsd(estimate.ballparkUsd)}</span>
+          ) : estimate.quoteOnly ? (
             <span className="text-silver-bright">Quoted per order</span>
           ) : estimate.priced &&
             tier === 'founding' &&
@@ -84,11 +94,10 @@ export default async function DesignSharePage({
         {quoteOnly && (
           <p className="mt-2 text-sm text-steel">
             {custom?.enabled
-              ? 'Custom request. Quoted per order.'
-              : metal === 'plating'
-                ? 'Gold plating is upon request. Save your design and we will email a price. Stones upon request.'
-                : `${pricing.metals[metal].shortLabel} is quoted per order. Not dental gold, not permanent. Plating and stones upon request.`}{' '}
-            Save from the builder and we will email a price.
+              ? 'Custom request. We will email a price.'
+              : custom?.stones
+                ? 'Stones are upon request. We will email a price.'
+                : 'We will email a price for this design.'}
           </p>
         )}
         {custom?.enabled && custom.notes && (

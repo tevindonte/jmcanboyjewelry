@@ -133,7 +133,7 @@ describe('quick-order presets match builder designs/prices', () => {
 });
 
 describe('due-today math (Top 6 plain silver + kit)', () => {
-  it('grill $320, due today $195, rest $160', () => {
+  it('grill $320, due today $185, rest $160', () => {
     const summary = quickOrderKitDepositSummary({
       setId: 'top6',
       style: 'plain',
@@ -143,8 +143,8 @@ describe('due-today math (Top 6 plain silver + kit)', () => {
     });
     expect(summary).not.toBeNull();
     expect(summary!.grillCents).toBe(32000);
-    expect(summary!.kitCents).toBe(3500);
-    expect(summary!.dueTodayCents).toBe(19500);
+    expect(summary!.kitCents).toBe(2500);
+    expect(summary!.dueTodayCents).toBe(18500);
     expect(summary!.restCents).toBe(16000);
   });
 });
@@ -209,7 +209,7 @@ describe('quick-order deep links', () => {
   });
 });
 
-describe('checkout path — only silver polished reaches Stripe', () => {
+describe('checkout path — stones and custom stay a quote', () => {
   it('silver polished continues to deposit', () => {
     expect(
       quickOrderCheckoutPath({
@@ -220,24 +220,38 @@ describe('checkout path — only silver polished reaches Stripe', () => {
     ).toBe('deposit');
   });
 
-  it('gold, platinum, stones, black, gold plated, something else are quote', () => {
-    expect(quickOrderCheckoutPath({ metal: 'gold', style: 'plain' })).toBe('quote');
+  it('gold, platinum, black, and gold plated check out; stones do not', () => {
+    expect(quickOrderCheckoutPath({ metal: 'gold', style: 'plain' })).toBe('deposit');
+    expect(quickOrderCheckoutPath({ metal: 'gold', style: 'window' })).toBe('quote');
+    expect(quickOrderCheckoutPath({ metal: 'platinum', style: 'deepcut' })).toBe('quote');
+    expect(
+      quickOrderCheckoutPath({ metal: 'gold', style: 'plain', cuts: ['diamond'] }),
+    ).toBe('quote');
+    expect(quickOrderCheckoutPath({ metal: 'silver', style: 'window' })).toBe('deposit');
+    expect(quickOrderCheckoutPath({ metal: 'silver', style: 'deepcut' })).toBe('deposit');
     expect(quickOrderCheckoutPath({ metal: 'platinum', style: 'plain' })).toBe(
-      'quote',
+      'deposit',
     );
     expect(
       quickOrderCheckoutPath({ metal: 'silver', style: 'stones', finish: 'polished' }),
     ).toBe('quote');
     expect(
       quickOrderCheckoutPath({ metal: 'silver', style: 'plain', finish: 'black' }),
-    ).toBe('quote');
+    ).toBe('deposit');
     expect(
       quickOrderCheckoutPath({
         metal: 'silver',
         style: 'plain',
         finish: 'gold_plated',
       }),
-    ).toBe('quote');
+    ).toBe('deposit');
+    expect(
+      quickOrderCheckoutPath({
+        metal: 'silver',
+        style: 'plain',
+        cuts: ['diamond'],
+      }),
+    ).toBe('deposit');
     expect(
       quickOrderCheckoutPath({
         metal: 'silver',

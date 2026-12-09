@@ -28,7 +28,10 @@ export const saveDesignSchema = z
     /** Optional TikTok handle or phone for quote follow-up. */
     quoteContact: z.string().max(80).optional().default(''),
     /** Gold karat when metal is gold (builder toggle). Default 10k. */
-    goldKarat: z.union([z.literal(10), z.literal(14)]).optional().default(10),
+    goldKarat: z
+      .union([z.literal(10), z.literal(14), z.literal(18), z.literal(22)])
+      .optional()
+      .default(10),
     /** Gold color when metal is gold. */
     goldColor: z.enum(['yellow', 'white', 'rose']).optional(),
     /** Silver surface finish. */
@@ -37,7 +40,7 @@ export const saveDesignSchema = z
     stones: z.boolean().optional().default(false),
     /** Quick-order “Something else” path. */
     somethingElse: z.boolean().optional().default(false),
-    /** Optional cuts & textures (upon request). */
+    /** Optional cuts and textures. */
     cuts: z
       .array(z.enum(['diamond', 'trillion', 'starburst', 'stardust']))
       .max(4)

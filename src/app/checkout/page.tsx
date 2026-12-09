@@ -51,6 +51,7 @@ export default async function CheckoutPage({
   const tier = await resolvePublicTier();
   const teeth = JSON.parse(String(design.teeth_json ?? '{}')) as TeethMap;
   const metal = normalizeMetalId(design.metal);
+  const custom = parseCustomJson(design.custom_json);
   const estimate = calculateEstimate({
     arch: design.arch as ArchChoice,
     teeth,
@@ -58,19 +59,20 @@ export default async function CheckoutPage({
     tier,
     appliedSpot: settings.applied_spot,
     metal,
+    karat: custom?.goldKarat ?? 10,
+    finish: custom?.finish,
+    hasCuts: Boolean(custom?.cuts?.length),
+    stones: Boolean(custom?.stones),
   });
 
   if (estimate.selectedToothCount === 0) {
     redirect('/build?notice=pick-teeth');
   }
 
-  const custom = parseCustomJson(design.custom_json);
   if (
     custom?.enabled ||
     custom?.somethingElse ||
     custom?.stones ||
-    (custom?.cuts && custom.cuts.length > 0) ||
-    (custom?.finish && custom.finish !== 'polished') ||
     isQuoteOnlyMetal(metal) ||
     estimate.quoteOnly
   ) {

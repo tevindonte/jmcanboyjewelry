@@ -404,6 +404,16 @@ export function calculateBallparkEstimate(input: {
 }
 
 /** True when the manual gold spot date is older than GOLD_SPOT_STALE_DAYS. */
+/** Percent move from the spot used when checkout rates were last checked. */
+export function goldSpotMovePct(
+  latestUsd: number,
+  referenceUsd: number = quoteConfig.goldSpot.ratesCheckedUsd,
+): number | null {
+  const base = referenceUsd;
+  if (!Number.isFinite(latestUsd) || latestUsd <= 0 || !base) return null;
+  return (Math.abs(latestUsd - base) / base) * 100;
+}
+
 export function isGoldSpotStale(now = new Date()): boolean {
   const raw = quoteConfig.goldSpot.updatedAt;
   const updated = new Date(`${raw}T00:00:00.000Z`);

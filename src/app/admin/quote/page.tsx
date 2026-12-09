@@ -2,12 +2,14 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 import { AdminQuoteCalculator } from '@/components/admin/AdminQuoteCalculator';
+import { getFoundryRates } from '@/lib/foundry-rates';
 
 export const metadata = { title: 'Quote calculator' };
 
 export default async function AdminQuotePage() {
   const auth = await requireAdmin();
   if (!auth.ok) redirect('/admin/login');
+  const rates = await getFoundryRates();
 
   return (
     <>
@@ -16,7 +18,10 @@ export default async function AdminQuotePage() {
           ← Admin
         </Link>
       </div>
-      <AdminQuoteCalculator />
+      <AdminQuoteCalculator
+        spotReferenceUsd={rates.spotReferenceUsd}
+        spotReferenceAt={rates.spotReferenceAt?.slice(0, 10) ?? null}
+      />
     </>
   );
 }

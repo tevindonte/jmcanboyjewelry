@@ -47,12 +47,12 @@ describe('checkout deposit vs price snapshot', () => {
       metal: 'silver',
     });
     expectDepositMatchesSnapshot(result);
-    expect(result.kitFeeCents).toBe(3500);
-    expect(result.priceSnapshot?.kitFeeUsd).toBe(35);
+    expect(result.kitFeeCents).toBe(2500);
+    expect(result.priceSnapshot?.kitFeeUsd).toBe(25);
     expect(result.priceSnapshot?.tier).toBe('standard');
   });
 
-  it('founding Top 6 plain with kit: grill 272, deposit 171, balance 136, total 307', () => {
+  it('founding Top 6 plain with kit: grill 272, deposit 161, balance 136, total 297', () => {
     withFoundingDiscountEnabled(() => {
       const result = calculateEstimate({
         arch: 'top',
@@ -64,9 +64,9 @@ describe('checkout deposit vs price snapshot', () => {
       });
       expectDepositMatchesSnapshot(result);
       expect(result.afterDiscountCents).toBe(27200);
-      expect(result.kitFeeCents).toBe(3500);
-      expect(result.totalCents).toBe(30700);
-      expect(result.depositCents).toBe(17100);
+      expect(result.kitFeeCents).toBe(2500);
+      expect(result.totalCents).toBe(29700);
+      expect(result.depositCents).toBe(16100);
       expect(result.balanceCents).toBe(13600);
     });
   });
@@ -142,6 +142,6 @@ describe('checkout deposit vs price snapshot', () => {
     expect(pricing.deepCutCapUsd).toBe(40);
     expect(pricing.finishAddOnUsd.black).toBe(25);
     expect(pricing.finishAddOnUsd.gold_plated).toBe(35);
-    expect(pricing.kitFee).toBe(35);
+    expect(pricing.kitFee).toBe(25);
   });
 });

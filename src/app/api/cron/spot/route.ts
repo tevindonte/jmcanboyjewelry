@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getSettings, setSettings, recordSpot } from '@/lib/settings';
+import { getSettings, recordSpot } from '@/lib/settings';
 import { shouldRepriceAppliedSpot } from '@/lib/pricing';
+import { notifyAdmin } from '@/lib/admin-notify';
 import { pricing } from '@/lib/pricing.config';
 import { getMetalsProvider } from '@/lib/metals/provider';
 
@@ -38,20 +39,30 @@ export async function GET(request: Request) {
   await recordSpot(quote.usdPerOz, quote.source);
 
   const settings = await getSettings();
-  let applied = settings.applied_spot;
-  let autoApplied = false;
+  const applied = settings.applied_spot;
+  let alerted = false;
 
   if (shouldRepriceAppliedSpot(quote.usdPerOz, settings.applied_spot)) {
-    await setSettings({ applied_spot: quote.usdPerOz });
-    applied = quote.usdPerOz;
-    autoApplied = true;
+    const result = await notifyAdmin({
+      eventType: 'spot_move',
+      entityId: new Date().toISOString().slice(0, 10),
+      subject: 'Spot moved 5% or more',
+      summaryLines: [
+        `Latest spot $${quote.usdPerOz.toFixed(2)} (${quote.source}).`,
+        `Last checked $${settings.applied_spot.toFixed(2)}.`,
+        'Customer prices were not changed. Recheck rates before the next quote.',
+      ],
+      linkPath: '/admin',
+    });
+    alerted = result.sent;
   }
 
   return NextResponse.json({
     ok: true,
     latest: quote.usdPerOz,
     applied_spot: applied,
-    autoApplied,
+    autoApplied: false,
+    alerted,
     source: quote.source,
   });
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { SiteLogo } from '@/components/SiteLogo';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
@@ -32,6 +33,7 @@ export default function AdminLoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+      <SiteLogo className="mb-6 h-12 w-auto" />
       <h1 className="font-display text-2xl font-bold text-silver-bright">Admin</h1>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <input

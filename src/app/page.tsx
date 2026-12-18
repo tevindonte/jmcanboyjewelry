@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { SiteLogo } from '@/components/SiteLogo';
 import { HeroGrill } from '@/components/HeroGrill';
 import { FaqAccordion } from '@/components/FaqAccordion';
 import { siteConfig } from '@/lib/site.config';
@@ -113,9 +114,7 @@ export default async function HomePage() {
           />
           <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-4 px-4 pb-10 pt-24 sm:gap-6 lg:min-h-[100dvh] lg:grid-cols-2 lg:gap-12 lg:pb-16 lg:pt-24">
             <div className="order-1 z-10 flex flex-col justify-center lg:order-1">
-              <p className="font-display text-xs font-semibold tracking-[0.22em] text-silver uppercase">
-                {siteConfig.brandName}
-              </p>
+              <SiteLogo className="h-16 w-auto" />
               <h1 className="mt-3 max-w-xl font-display text-4xl font-bold leading-[1.05] tracking-tight text-silver-bright sm:text-6xl">
                 Custom grillz
               </h1>

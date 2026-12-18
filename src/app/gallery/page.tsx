@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { galleryByTag, galleryHasImages } from '@/lib/gallery.config';
-import { siteConfig } from '@/lib/site.config';
+import { SiteLogo } from '@/components/SiteLogo';
 
 export const metadata = { title: 'Gallery' };
 
@@ -15,7 +15,7 @@ export default function GalleryPage() {
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-16 outline-none">
-        <p className="text-xs tracking-[0.2em] text-steel uppercase">{siteConfig.brandName}</p>
+        <SiteLogo className="h-10 w-auto" />
         <h1 className="mt-2 font-display text-3xl font-bold text-silver-bright">Gallery</h1>
         <p className="mt-3 max-w-xl text-text-muted">
           Finished sets and bench process from real work.

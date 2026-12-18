@@ -1,6 +1,6 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { siteConfig } from '@/lib/site.config';
+import { SiteLogo } from '@/components/SiteLogo';
 
 export const metadata = { title: 'Care' };
 
@@ -12,7 +12,7 @@ export default function CarePage() {
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-16 outline-none">
-        <p className="text-xs tracking-[0.2em] text-steel uppercase">{siteConfig.brandName}</p>
+        <SiteLogo className="h-10 w-auto" />
         <h1 className="mt-2 font-display text-3xl font-bold text-silver-bright">Care card</h1>
         <p className="mt-4 text-text-muted">Sterling silver grillz. Treat them like jewelry.</p>
 

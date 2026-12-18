@@ -1,4 +1,4 @@
-import { siteConfig } from '@/lib/site.config';
+import { SiteLogo } from '@/components/SiteLogo';
 
 export const metadata = {
   title: 'Coming soon',
@@ -11,9 +11,7 @@ export default function ComingSoonPage() {
       <p className="absolute top-0 left-0 right-0 border-b border-border bg-bg-elevated px-4 py-1.5 text-center text-xs text-silver">
         Free shipping on every order.
       </p>
-      <p className="font-display text-xs font-semibold tracking-[0.2em] text-steel uppercase">
-        {siteConfig.brandName}
-      </p>
+      <SiteLogo className="h-20 w-auto" />
       <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-silver-bright sm:text-6xl">
         Coming soon
       </h1>

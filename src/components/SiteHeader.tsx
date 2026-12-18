@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { siteConfig } from '@/lib/site.config';
+import { SiteLogo } from '@/components/SiteLogo';
 import { galleryHasImages } from '@/lib/gallery.config';
+import { siteConfig } from '@/lib/site.config';
 
 export function SiteHeader() {
   const showGallery = galleryHasImages();
@@ -14,11 +15,8 @@ export function SiteHeader() {
         Free shipping on every order.
       </p>
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <Link
-          href="/"
-          className="font-display text-sm font-semibold tracking-[0.12em] text-silver-bright uppercase"
-        >
-          {siteConfig.brandName}
+        <Link href="/" className="inline-flex items-center" aria-label={siteConfig.brandName}>
+          <SiteLogo className="h-10 w-auto" />
         </Link>
         <nav className="flex items-center gap-5 text-sm text-text-muted" aria-label="Main">
           <Link href="/build" className="hover:text-silver-bright transition-colors">

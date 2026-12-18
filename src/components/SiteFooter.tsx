@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SiteLogo } from '@/components/SiteLogo';
 import { siteConfig } from '@/lib/site.config';
 import { galleryHasImages } from '@/lib/gallery.config';
 
@@ -14,9 +15,7 @@ export function SiteFooter() {
     <footer className="mt-24 border-t border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:flex-row sm:justify-between">
         <div>
-          <p className="font-display text-sm font-semibold tracking-[0.12em] text-silver-bright uppercase">
-            {siteConfig.brandName}
-          </p>
+          <SiteLogo className="h-10 w-auto" />
           <p className="mt-2 max-w-xs text-sm text-text-muted">
             {siteConfig.tagline} {siteConfig.location}.
           </p>

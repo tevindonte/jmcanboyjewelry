@@ -1,5 +1,6 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { SiteLogo } from '@/components/SiteLogo';
 import { siteConfig } from '@/lib/site.config';
 
 export const metadata = { title: 'About' };
@@ -12,7 +13,7 @@ export default function AboutPage() {
     <>
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-16 outline-none">
-        <p className="text-xs tracking-[0.2em] text-steel uppercase">{siteConfig.brandName}</p>
+        <SiteLogo className="h-10 w-auto" />
         <h1 className="mt-2 font-display text-3xl font-bold text-silver-bright">About</h1>
 
         <section className="mt-10" aria-labelledby="about-who">

@@ -16,6 +16,7 @@ export function SiteLogo({
       width={LOGO_WIDTH}
       height={LOGO_HEIGHT}
       className={className}
+      style={{ width: 'fit-content', maxWidth: 'none' }}
       sizes="180px"
       loading="eager"
     />

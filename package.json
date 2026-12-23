@@ -16,7 +16,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.1",
     "heic-convert": "^2.1.0",
-    "nanoid": "^5.1.16",
+    "nanoid": "^6.0.2",
     "next": "^16.4.5",
     "node-appwrite": "^29.1.0",
     "react": "^19.3.0",

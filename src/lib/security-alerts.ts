@@ -2,6 +2,7 @@
  * Minimal security email alerts via notifyAdmin (Resend).
  * Time-bucketed entityIds give once-per-window dedupe. Never include passwords/tokens.
  */
+import 'server-only';
 import { notifyAdmin, type AdminNotifyEvent } from '@/lib/admin-notify';
 
 type FailBucket = { count: number; resetAt: number };

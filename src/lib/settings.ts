@@ -1,3 +1,4 @@
+import 'server-only';
 import { pricing } from './pricing.config';
 import type { SiteMode } from './site.config';
 import {

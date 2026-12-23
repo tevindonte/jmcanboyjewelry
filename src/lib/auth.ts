@@ -1,3 +1,4 @@
+import 'server-only';
 import { cookies } from 'next/headers';
 import { createSessionClient } from '@/lib/appwrite/admin';
 import { SESSION_COOKIE } from '@/lib/appwrite/ids';

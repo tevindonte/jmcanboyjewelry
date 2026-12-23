@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatCents } from '@/lib/pricing';
-import { parseShippingAddressJson, traySizeLabel } from '@/lib/admin-notify';
+import { parseShippingAddressJson, traySizeLabel } from '@/lib/shipping-address';
 import { AdminOrderKitPanel } from '@/components/admin/AdminOrderKitPanel';
 import type { BallparkSnapshot, FinalQuoteSnapshot } from '@/lib/custom-request';
 import { safeHttpUrl } from '@/lib/safe-url';
@@ -26,6 +26,7 @@ type Detail = {
     access_token: string;
     media_consent_at: string | null;
     shipping_address_json?: string | null;
+    price_snapshot?: { kitFeeUsd?: number | null } | null;
   };
   design: {
     id?: string;
@@ -65,6 +66,26 @@ type Detail = {
   } | null;
   marginCents: number | null;
 };
+
+function fulfillmentLabel(fulfillment: string) {
+  if (fulfillment === 'kit_mail') return 'Mailed kit';
+  if (fulfillment === 'local_impression') return 'In person';
+  if (fulfillment === 'dentist_scan') return 'Dentist scan';
+  return fulfillment.replace(/_/g, ' ') || 'unknown';
+}
+
+function designSummary(design: Detail['design']): string {
+  if (!design) return 'No design linked';
+  const teeth = Object.entries(design.teeth).filter(
+    ([, style]) => style && style !== 'none',
+  );
+  const styles = teeth
+    .map(([id, style]) => `${id} ${style === 'deepcut' ? 'deep cut' : style}`)
+    .join(', ');
+  const metal = design.metal || 'silver';
+  if (!teeth.length) return `${design.arch} · ${metal} · no teeth selected`;
+  return `${design.arch} · ${metal} · ${teeth.length} teeth (${styles})`;
+}
 
 const STATUSES = [
   'pending_deposit',
@@ -202,6 +223,28 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
         {order.metal || data.design?.metal || 'silver'}
         {data.design?.custom?.enabled ? ' · custom request' : ''}
       </p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-text-muted">Fulfillment</dt>
+          <dd>{fulfillmentLabel(order.fulfillment)}</dd>
+        </div>
+        <div>
+          <dt className="text-text-muted">Tray size</dt>
+          <dd>{traySizeLabel(shipping?.tray_size)}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-text-muted">Design</dt>
+          <dd>{designSummary(data.design)}</dd>
+        </div>
+        <div>
+          <dt className="text-text-muted">Kit fee</dt>
+          <dd>
+            {order.price_snapshot?.kitFeeUsd != null
+              ? formatCents(Math.round(Number(order.price_snapshot.kitFeeUsd) * 100))
+              : '—'}
+          </dd>
+        </div>
+      </dl>
       {shipping && (
         <div className="mt-4 rounded-md border border-border bg-bg-elevated p-4 text-sm">
           <p className="text-xs tracking-wide text-steel uppercase">Kit shipping</p>

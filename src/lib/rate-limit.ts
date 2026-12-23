@@ -2,6 +2,8 @@
  * Simple in-memory rate limiter for serverless-friendly single-instance use.
  * For production multi-instance, swap for Upstash Redis or similar.
  */
+import 'server-only';
+
 
 type Bucket = { count: number; resetAt: number };
 

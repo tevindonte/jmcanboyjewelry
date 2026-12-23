@@ -1,3 +1,4 @@
+import 'server-only';
 import { createHmac, timingSafeEqual } from 'crypto';
 
 /** Short-lived signed download tokens for private scan files. */

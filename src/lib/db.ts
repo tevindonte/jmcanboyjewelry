@@ -3,6 +3,7 @@
  * Uses TablesDB (Cloud tables) — not the legacy Documents API.
  * Public pages never talk to Appwrite directly — only via our routes.
  */
+import 'server-only';
 import { createAdminClient, ID, Query } from '@/lib/appwrite/admin';
 import { APPWRITE } from '@/lib/appwrite/ids';
 

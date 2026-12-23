@@ -8,6 +8,8 @@
  * - UniRate Pro ($9/mo for silver)
  * - GoldAPI.io (check free tier yourself)
  */
+import 'server-only';
+
 
 export type SpotQuote = {
   usdPerOz: number;

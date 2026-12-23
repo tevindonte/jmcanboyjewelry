@@ -1,3 +1,4 @@
+import 'server-only';
 import { getSetting, setSetting } from '@/lib/db';
 import {
   defaultKitSources,

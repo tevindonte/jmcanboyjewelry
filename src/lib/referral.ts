@@ -1,3 +1,4 @@
+import 'server-only';
 import { customAlphabet } from 'nanoid';
 import { siteConfig } from './site.config';
 import { listDocs, getDoc, findOne, col, Query } from './db';

@@ -8,7 +8,7 @@ import {
   type KitSource,
   type TraySize,
 } from '@/lib/kit-sources.config';
-import { traySizeLabel } from '@/lib/admin-notify';
+import { traySizeLabel } from '@/lib/shipping-address';
 
 export function AdminOrderKitPanel({
   traySize,

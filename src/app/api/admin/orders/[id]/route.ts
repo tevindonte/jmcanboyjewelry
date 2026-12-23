@@ -65,7 +65,10 @@ export async function GET(
   }));
 
   const snap = order.price_snapshot_json
-    ? (JSON.parse(String(order.price_snapshot_json)) as { appliedSpot?: number })
+    ? (JSON.parse(String(order.price_snapshot_json)) as {
+        appliedSpot?: number;
+        kitFeeUsd?: number | null;
+      })
     : null;
   const snapSpot = snap?.appliedSpot ?? settings.applied_spot;
 

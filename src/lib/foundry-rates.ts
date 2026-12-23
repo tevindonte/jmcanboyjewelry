@@ -2,6 +2,7 @@
  * Admin foundry rates. Customer pages must not import this module.
  * Defaults match the Dec 8 checkout rates. $3,631.20 is the Nov 23 spot.
  */
+import 'server-only';
 import { z } from 'zod';
 import { getSetting, setSetting } from '@/lib/db';
 import { pricing } from '@/lib/pricing.config';

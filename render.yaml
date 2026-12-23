@@ -42,3 +42,27 @@ services:
         sync: false
       - key: CRON_SECRET
         generateValue: true
+
+  # Daily 24h missing-address reminder. Hits the live site; does not run from admin pages.
+  # Render cron jobs are paid (minimum about $1/month). Sync this Blueprint to create it.
+  - type: cron
+    name: shipping-address-reminder
+    runtime: node
+    plan: 0.5c-512mb
+    region: oregon
+    schedule: "0 14 * * *"
+    buildCommand: "true"
+    startCommand: node scripts/cron-shipping-reminder.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CRON_SECRET
+        fromService:
+          name: jmcanboyjewelry
+          type: web
+          envVarKey: CRON_SECRET
+      - key: NEXT_PUBLIC_SITE_URL
+        fromService:
+          name: jmcanboyjewelry
+          type: web
+          envVarKey: NEXT_PUBLIC_SITE_URL

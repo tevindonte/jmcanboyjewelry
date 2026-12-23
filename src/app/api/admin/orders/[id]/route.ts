@@ -139,6 +139,7 @@ const patchSchema = z.object({
   purgeScan: z.boolean().optional(),
   scanStatus: z.enum(['approved', 'needs_new_scan']).optional(),
   scanReason: z.string().max(2000).optional(),
+  skipShippingReminder: z.boolean().optional(),
   shippingAddress: z
     .object({
       line1: z.string().min(1).max(200),
@@ -269,6 +270,15 @@ export async function PATCH(
       order_id: id,
       type: 'media_consent_waived',
       note: parsed.data.note ?? 'Admin waived media consent',
+    });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (parsed.data.skipShippingReminder) {
+    await createDoc(col.orderEvents, {
+      order_id: id,
+      type: 'shipping_reminder_skip',
+      note: parsed.data.note ?? 'Customer already replied',
     });
     return NextResponse.json({ ok: true });
   }

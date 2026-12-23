@@ -23,7 +23,9 @@ Domain: **jmcanboyjewelry.com**
 
 ## Deploy on Render (free)
 
-Free web services **sleep when idle** — first hit after sleep is slow. No cron on free; enter silver spot in Admin → Pricing weekly.
+Free web services **sleep when idle** — first hit after sleep is slow. Enter silver spot in Admin → Pricing weekly.
+
+Mail-kit orders still missing a shipping address after 24 hours get one reminder from the Render cron job `shipping-address-reminder` (`render.yaml`). Opening admin pages never sends that email. The reminder is skipped if the address was saved at checkout, on the order page, or in admin, or if admin marks **Customer already replied**. Sync the Blueprint after deploy so Render creates the cron job. Cron jobs are billed by Render (about $1/month minimum).
 
 ### Option A — Blueprint
 

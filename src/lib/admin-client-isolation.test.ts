@@ -23,6 +23,7 @@ const FORBIDDEN_VALUE_IMPORTS = [
   '@/lib/appwrite/admin',
   '@/lib/appwrite/ids',
   '@/lib/metals/provider',
+  '@/lib/shipping-reminder',
 ];
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -76,5 +77,14 @@ describe('admin and order client isolation', () => {
     expect(kit).toContain("from '@/lib/shipping-address'");
     expect(detail).not.toContain("from '@/lib/admin-notify'");
     expect(kit).not.toContain("from '@/lib/admin-notify'");
+  });
+
+  it('admin order list does not send shipping reminders', () => {
+    const listRoute = readFileSync(
+      resolve(process.cwd(), 'src/app/api/admin/orders/route.ts'),
+      'utf8',
+    );
+    expect(listRoute).not.toContain('sendDueShippingAddressReminders');
+    expect(listRoute).not.toContain('shipping-reminder');
   });
 });

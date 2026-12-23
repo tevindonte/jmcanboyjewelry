@@ -3,7 +3,6 @@ import { requireAdmin } from '@/lib/auth';
 import { listDocs, col, Query } from '@/lib/db';
 import { orderStatusSchema } from '@/lib/validations';
 import { orderNeedsShippingAddress } from '@/lib/shipping-address';
-import { sendDueShippingAddressReminders } from '@/lib/shipping-reminder';
 
 export async function GET(request: Request) {
   const auth = await requireAdmin();
@@ -19,9 +18,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    void sendDueShippingAddressReminders().catch((e) => {
-      console.error('shipping reminder on admin list', e);
-    });
     const { documents } = await listDocs(col.orders, queries);
     return NextResponse.json({
       orders: documents.map((o) => ({

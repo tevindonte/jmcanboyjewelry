@@ -302,6 +302,27 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
               This mail-kit order has no shipping address yet.
             </p>
           )}
+          {!shipping &&
+            !events.some((e) => e.type === 'shipping_reminder_skip') && (
+              <button
+                type="button"
+                className="rounded-md border border-border px-3 py-2 text-sm text-text-muted"
+                onClick={() =>
+                  patch({
+                    skipShippingReminder: true,
+                    note: 'Customer already replied',
+                  })
+                }
+              >
+                Customer already replied
+              </button>
+            )}
+          {!shipping &&
+            events.some((e) => e.type === 'shipping_reminder_skip') && (
+              <p className="text-sm text-text-muted">
+                Reminder skipped. Customer already replied.
+              </p>
+            )}
           <ShippingAddressFields
             idPrefix="admin-ship"
             value={shippingForm}

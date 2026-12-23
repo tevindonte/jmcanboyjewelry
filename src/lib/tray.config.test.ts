@@ -22,6 +22,7 @@ describe('tray size choice', () => {
     expect(trayConfig.defaultSize).toBe('large');
     expect(traySizeChoiceLabel('large')).toBe('Large (default)');
     expect(traySizeChoiceLabel('medium')).toBe('Medium (smaller mouth)');
+    expect(trayConfig.labels.unsure).toMatch(/Not sure/);
   });
 
   it('requires tray_size on kit shipping address', () => {

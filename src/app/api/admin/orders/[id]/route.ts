@@ -25,6 +25,7 @@ import {
   APPWRITE,
 } from '@/lib/db';
 import { parseCustomJson } from '@/lib/custom-request';
+import { resolveTrayChoice } from '@/lib/shipping-address';
 
 export async function GET(
   _request: Request,
@@ -138,6 +139,17 @@ const patchSchema = z.object({
   purgeScan: z.boolean().optional(),
   scanStatus: z.enum(['approved', 'needs_new_scan']).optional(),
   scanReason: z.string().max(2000).optional(),
+  shippingAddress: z
+    .object({
+      line1: z.string().min(1).max(200),
+      line2: z.string().max(200).optional(),
+      city: z.string().min(1).max(100),
+      state: z.string().min(2).max(40),
+      postal_code: z.string().min(3).max(20),
+      country: z.string().length(2).default('US'),
+      tray_size: z.enum(['large', 'medium', 'unsure']),
+    })
+    .optional(),
 });
 
 export async function PATCH(
@@ -279,6 +291,16 @@ export async function PATCH(
   if (parsed.data.tracking_number !== undefined) {
     updates.tracking_number = parsed.data.tracking_number ?? '';
   }
+  if (parsed.data.shippingAddress) {
+    const addr = {
+      ...parsed.data.shippingAddress,
+      tray_size: resolveTrayChoice(parsed.data.shippingAddress.tray_size),
+    };
+    updates.shipping_address_json = JSON.stringify(addr);
+    if (order.fulfillment !== 'kit_mail' && order.fulfillment !== 'local_impression') {
+      updates.fulfillment = 'kit_mail';
+    }
+  }
 
   if (parsed.data.price_override_cents != null) {
     const settings = await getSettings();
@@ -307,6 +329,15 @@ export async function PATCH(
   }
 
   if (Object.keys(updates).length) await updateDoc(col.orders, id, updates);
+
+  if (parsed.data.shippingAddress) {
+    const tray = resolveTrayChoice(parsed.data.shippingAddress.tray_size);
+    await createDoc(col.orderEvents, {
+      order_id: id,
+      type: 'shipping_address',
+      note: parsed.data.note ?? `Admin saved kit shipping address (tray ${tray})`,
+    });
+  }
 
   if (parsed.data.status) {
     await createDoc(col.orderEvents, {

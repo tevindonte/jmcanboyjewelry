@@ -23,7 +23,8 @@ export type AdminNotifyEvent =
   | 'public_rate_limit'
   | 'stripe_webhook_auth'
   | 'stripe_webhook_processing'
-  | 'spot_move';
+  | 'spot_move'
+  | 'shipping_reminder';
 
 const PRIVATE_URL_RE =
   /\/api\/admin\/photos\/|signed|X-Appwrite-Signature|whsec_|sk_live|sk_test|card\s*number|cvv|cvc/i;

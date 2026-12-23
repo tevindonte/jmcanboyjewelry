@@ -110,10 +110,28 @@ export const depositCheckoutSchema = z.object({
       state: z.string().min(2).max(40),
       postal_code: z.string().min(3).max(20),
       country: z.string().length(2).default('US'),
+      tray_size: z.enum(['large', 'medium', 'unsure']),
     })
     .optional()
     .nullable(),
   honeypot: z.string().max(0).optional().or(z.literal('')),
+}).superRefine((data, ctx) => {
+  if (data.fulfillment !== 'kit_mail') return;
+  const addr = data.shippingAddress;
+  if (!addr?.line1?.trim() || !addr.city?.trim() || !addr.state?.trim() || !addr.postal_code?.trim()) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Enter the shipping address for your mailed kit.',
+      path: ['shippingAddress'],
+    });
+  }
+  if (!addr?.tray_size) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Choose a tray size.',
+      path: ['shippingAddress', 'tray_size'],
+    });
+  }
 });
 
 export const orderTierSchema = z.enum(['founding', 'friend', 'standard']);

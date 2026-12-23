@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { siteConfig } from '@/lib/site.config';
 import { pricing } from '@/lib/pricing.config';
 import { formatCents, fulfillmentChargesKitFee, type FulfillmentChoice } from '@/lib/pricing';
+import {
+  emptyShippingAddressFields,
+  ShippingAddressFields,
+  type ShippingAddressFieldsValue,
+} from '@/components/ShippingAddressFields';
 
 export function CheckoutForm({
   designId,
@@ -24,13 +29,16 @@ export function CheckoutForm({
   const [name, setName] = useState('');
   const [email, setEmail] = useState(prefillEmail ?? '');
   const [fulfillment, setFulfillment] = useState<FulfillmentChoice>('kit_mail');
+  const [shipping, setShipping] = useState<ShippingAddressFieldsValue>(
+    emptyShippingAddressFields,
+  );
   const [terms, setTerms] = useState(false);
   const [mediaConsent, setMediaConsent] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<
-    'email' | 'name' | 'terms' | 'media' | 'form' | null
+    'email' | 'name' | 'shipping' | 'terms' | 'media' | 'form' | null
   >(null);
   const errorRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -72,6 +80,18 @@ export function CheckoutForm({
       setErrorField('name');
       return;
     }
+    if (fulfillment === 'kit_mail') {
+      if (
+        !shipping.line1.trim() ||
+        !shipping.city.trim() ||
+        !shipping.state.trim() ||
+        !shipping.postal.trim()
+      ) {
+        setError('Enter the shipping address for your mailed kit.');
+        setErrorField('shipping');
+        return;
+      }
+    }
     if (!terms) {
       setError('Accept the Disclaimer & Care page and Terms to continue.');
       setErrorField('terms');
@@ -98,7 +118,18 @@ export function CheckoutForm({
           termsAccepted: true,
           mediaConsent: foundingAvailable ? mediaConsent : undefined,
           honeypot,
-          shippingAddress: null,
+          shippingAddress:
+            fulfillment === 'kit_mail'
+              ? {
+                  line1: shipping.line1.trim(),
+                  line2: shipping.line2.trim() || undefined,
+                  city: shipping.city.trim(),
+                  state: shipping.state.trim(),
+                  postal_code: shipping.postal.trim(),
+                  country: 'US',
+                  tray_size: shipping.trayChoice,
+                }
+              : null,
         }),
       });
       const data = await res.json();
@@ -169,7 +200,8 @@ export function CheckoutForm({
       <fieldset>
         <legend className="text-sm text-text-muted">How we get your fit</legend>
         <p className="mt-1 text-xs text-steel">
-          Kit shipping address and mold/scan upload happen after you pay, on your order link.
+          For a mailed kit, enter the shipping address and tray size before you pay. Mold photos
+          or a dentist scan come after, on your order link.
         </p>
         <div className="mt-2 space-y-2">
           <label className="flex min-h-11 items-start gap-2 text-sm">
@@ -211,6 +243,22 @@ export function CheckoutForm({
           </label>
         </div>
       </fieldset>
+
+      {fulfillment === 'kit_mail' && (
+        <div className="rounded-md border border-border p-3">
+          <h2 className="font-display text-lg text-silver-bright">Add your shipping address</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            We mail the impression kit to this address.
+          </p>
+          <div className="mt-3">
+            <ShippingAddressFields
+              idPrefix="checkout"
+              value={shipping}
+              onChange={setShipping}
+            />
+          </div>
+        </div>
+      )}
 
       {depositCents != null && (
         <p

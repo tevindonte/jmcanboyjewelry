@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
 import { sendOrderConfirmation } from '@/lib/email';
+import { orderNeedsShippingAddress } from '@/lib/shipping-address';
 import { createDoc, getDoc, updateDoc, col } from '@/lib/db';
 import {
   alertStripeWebhookAuthFailure,
@@ -73,6 +74,10 @@ export async function POST(request: Request) {
             accessToken: String(order.access_token),
             depositCents: Number(order.deposit_cents),
             fulfillment: String(order.fulfillment ?? ''),
+            needsShippingAddress: orderNeedsShippingAddress(
+              order.fulfillment,
+              order.shipping_address_json,
+            ),
           });
         } catch (e) {
           console.error('confirmation email', e);

@@ -132,6 +132,64 @@ describe('POST /api/checkout/deposit', () => {
     });
   });
 
+  it('rejects mail-kit checkout without a shipping address', async () => {
+    const res = await POST(
+      new Request('http://localhost/api/checkout/deposit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          designId: '6ac9671d00283e8a9dfe',
+          name: 'Test Buyer',
+          email: 'buyer@example.com',
+          fulfillment: 'kit_mail',
+          termsAccepted: true,
+          shippingAddress: null,
+        }),
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(mocks.sessionsCreate).not.toHaveBeenCalled();
+    expect(mocks.createDoc).not.toHaveBeenCalled();
+  });
+
+  it('stores a mail-kit address and maps Not sure to Large', async () => {
+    const res = await POST(
+      new Request('http://localhost/api/checkout/deposit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          designId: '6ac9671d00283e8a9dfe',
+          name: 'Test Buyer',
+          email: 'buyer@example.com',
+          fulfillment: 'kit_mail',
+          termsAccepted: true,
+          shippingAddress: {
+            line1: '1 Main St',
+            city: 'Yonkers',
+            state: 'NY',
+            postal_code: '10701',
+            country: 'US',
+            tray_size: 'unsure',
+          },
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(mocks.createDoc).toHaveBeenCalledWith(
+      'orders',
+      expect.objectContaining({
+        shipping_address_json: JSON.stringify({
+          line1: '1 Main St',
+          city: 'Yonkers',
+          state: 'NY',
+          postal_code: '10701',
+          country: 'US',
+          tray_size: 'large',
+        }),
+      }),
+    );
+  });
+
   it('does not call Stripe when site is closed', async () => {
     mocks.getSettings.mockResolvedValue({
       site_mode: 'closed',

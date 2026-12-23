@@ -17,6 +17,7 @@ type OrderRow = {
   metal?: string;
   total_cents: number;
   created_at: string;
+  missing_shipping?: boolean;
 };
 
 const STATUSES = [
@@ -198,6 +199,9 @@ export function AdminDashboard({
                   {o.status} · {o.tier} · metal {o.metal || 'silver'} ·{' '}
                   {formatCents(o.total_cents)}
                 </p>
+                {o.missing_shipping && (
+                  <p className="text-xs text-danger">Missing shipping address</p>
+                )}
               </div>
               <Link href={`/admin/orders/${o.id}`} className="text-xs text-steel underline">
                 Open

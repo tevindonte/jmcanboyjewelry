@@ -3,7 +3,16 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatCents } from '@/lib/pricing';
-import { parseShippingAddressJson, traySizeLabel } from '@/lib/shipping-address';
+import {
+  parseShippingAddressJson,
+  traySizeLabel,
+  type TrayChoice,
+} from '@/lib/shipping-address';
+import {
+  emptyShippingAddressFields,
+  ShippingAddressFields,
+  type ShippingAddressFieldsValue,
+} from '@/components/ShippingAddressFields';
 import { AdminOrderKitPanel } from '@/components/admin/AdminOrderKitPanel';
 import type { BallparkSnapshot, FinalQuoteSnapshot } from '@/lib/custom-request';
 import { safeHttpUrl } from '@/lib/safe-url';
@@ -111,6 +120,10 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [note, setNote] = useState('');
   const [manualPrice, setManualPrice] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [shippingForm, setShippingForm] = useState<ShippingAddressFieldsValue>(
+    emptyShippingAddressFields,
+  );
+  const [savingShipping, setSavingShipping] = useState(false);
 
   async function load() {
     const res = await fetch(`/api/admin/orders/${orderId}`);
@@ -121,6 +134,19 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
     setTracking(j.order.tracking_number ?? '');
     const override = Number(j.order.price_override_cents ?? 0);
     setManualPrice(override > 0 ? String(override / 100) : '');
+    const saved = parseShippingAddressJson(j.order.shipping_address_json);
+    setShippingForm(
+      saved
+        ? {
+            line1: saved.line1,
+            line2: saved.line2 ?? '',
+            city: saved.city,
+            state: saved.state,
+            postal: saved.postal_code,
+            trayChoice: (saved.tray_size ?? 'unsure') as TrayChoice,
+          }
+        : emptyShippingAddressFields(),
+    );
   }
 
   useEffect(() => {
@@ -245,18 +271,51 @@ export function AdminOrderDetail({ orderId }: { orderId: string }) {
           </dd>
         </div>
       </dl>
-      {shipping && (
-        <div className="mt-4 rounded-md border border-border bg-bg-elevated p-4 text-sm">
-          <p className="text-xs tracking-wide text-steel uppercase">Kit shipping</p>
-          <p className="mt-2 text-text-muted">
-            {shipping.line1}
-            {shipping.line2 ? `, ${shipping.line2}` : ''}
-            <br />
-            {shipping.city}, {shipping.state} {shipping.postal_code} {shipping.country}
+      {(order.fulfillment === 'kit_mail' || shipping) && (
+        <form
+          className="mt-4 space-y-3 rounded-md border border-border bg-bg-elevated p-4 text-sm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSavingShipping(true);
+            try {
+              await patch({
+                shippingAddress: {
+                  line1: shippingForm.line1.trim(),
+                  line2: shippingForm.line2.trim() || undefined,
+                  city: shippingForm.city.trim(),
+                  state: shippingForm.state.trim(),
+                  postal_code: shippingForm.postal.trim(),
+                  country: 'US',
+                  tray_size: shippingForm.trayChoice,
+                },
+              });
+            } finally {
+              setSavingShipping(false);
+            }
+          }}
+        >
+          <p className="text-xs tracking-wide text-steel uppercase">
+            {shipping ? 'Kit shipping' : 'Add shipping address'}
           </p>
-          <p className="mt-2 text-silver">Tray: {traySizeLabel(shipping.tray_size)}</p>
-          <AdminOrderKitPanel traySize={shipping.tray_size} />
-        </div>
+          {!shipping && (
+            <p className="text-sm text-danger">
+              This mail-kit order has no shipping address yet.
+            </p>
+          )}
+          <ShippingAddressFields
+            idPrefix="admin-ship"
+            value={shippingForm}
+            onChange={setShippingForm}
+          />
+          <button
+            type="submit"
+            disabled={savingShipping}
+            className="rounded-md bg-silver-bright px-3 py-2 text-sm font-semibold text-bg disabled:opacity-50"
+          >
+            {savingShipping ? 'Saving…' : shipping ? 'Save address' : 'Add address'}
+          </button>
+          {shipping && <AdminOrderKitPanel traySize={shipping.tray_size} />}
+        </form>
       )}
       {data.design?.id && (
         <p className="mt-3 text-sm">

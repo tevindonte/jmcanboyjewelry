@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { formatCents } from '@/lib/pricing';
 import { siteConfig } from '@/lib/site.config';
 import { formatScanLimit } from '@/lib/scans';
-import {
-  trayConfig,
-  trayMeasurementGuide,
-} from '@/lib/tray.config';
 import { RadioGroup } from '@/components/a11y/RadioGroup';
+import {
+  emptyShippingAddressFields,
+  ShippingAddressFields,
+  type ShippingAddressFieldsValue,
+} from '@/components/ShippingAddressFields';
+import { traySizeLabel, type ShippingAddress } from '@/lib/shipping-address';
 
 type ScanInfo = {
   file_id: string;
@@ -38,6 +40,7 @@ type OrderPayload = {
     tracking_number: string | null;
     name: string;
     needs_shipping?: boolean;
+    shipping_address?: ShippingAddress | null;
   };
   design: { arch: string; teeth: Record<string, string> } | null;
   events: { type: string; note: string | null; created_at: string }[];
@@ -79,12 +82,8 @@ export function OrderClient({ token }: { token: string }) {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [path, setPath] = useState<MoldPath>('kit');
   const [busy, setBusy] = useState(false);
-  const [line1, setLine1] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [postal, setPostal] = useState('');
-  const [traySize, setTraySize] = useState<'large' | 'medium'>(
-    trayConfig.defaultSize,
+  const [shipping, setShipping] = useState<ShippingAddressFieldsValue>(
+    emptyShippingAddressFields,
   );
 
   async function load() {
@@ -113,12 +112,13 @@ export function OrderClient({ token }: { token: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           shippingAddress: {
-            line1,
-            city,
-            state,
-            postal_code: postal,
+            line1: shipping.line1.trim(),
+            line2: shipping.line2.trim() || undefined,
+            city: shipping.city.trim(),
+            state: shipping.state.trim(),
+            postal_code: shipping.postal.trim(),
             country: 'US',
-            tray_size: traySize,
+            tray_size: shipping.trayChoice,
           },
         }),
       });
@@ -252,7 +252,6 @@ export function OrderClient({ token }: { token: string }) {
     order.status === 'final_photos_sent' || order.status === 'casting';
 
   const acceptScan = siteConfig.dentistScan.extensions.map((e) => `.${e}`).join(',');
-  const trayGuide = trayMeasurementGuide();
 
   return (
     <div className="space-y-6">
@@ -295,88 +294,43 @@ export function OrderClient({ token }: { token: string }) {
       {order.needs_shipping && order.status !== 'pending_deposit' && (
         <form
           onSubmit={saveShipping}
-          className="space-y-3 rounded-lg border border-border p-4"
+          className="space-y-3 rounded-lg border border-silver/40 bg-bg-elevated p-4"
         >
-          <h2 className="font-display text-lg text-silver-bright">Kit shipping address</h2>
-          <p className="text-sm text-text-muted">Where should we mail the impression kit?</p>
-          <label className="block text-sm text-text-muted">
-            Street address
-            <input
-              required
-              autoComplete="address-line1"
-              value={line1}
-              onChange={(e) => setLine1(e.target.value)}
-              className="mt-1 w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-sm text-text"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-sm text-text-muted">
-              City
-              <input
-                required
-                autoComplete="address-level2"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-sm text-text"
-              />
-            </label>
-            <label className="block text-sm text-text-muted">
-              State
-              <input
-                required
-                autoComplete="address-level1"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-sm text-text"
-              />
-            </label>
-          </div>
-          <label className="block text-sm text-text-muted">
-            ZIP
-            <input
-              required
-              autoComplete="postal-code"
-              value={postal}
-              onChange={(e) => setPostal(e.target.value)}
-              className="mt-1 w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-sm text-text"
-            />
-          </label>
-          <fieldset className="space-y-2">
-            <legend className="text-sm text-text-muted">
-              Tray size <span className="text-steel">(required)</span>
-            </legend>
-            <p className="text-xs text-steel">{trayConfig.helperText}</p>
-            {trayGuide && <p className="text-xs text-steel">{trayGuide}</p>}
-            <label className="flex min-h-11 items-center gap-2 text-sm text-text-muted">
-              <input
-                type="radio"
-                name="tray_size"
-                required
-                checked={traySize === 'large'}
-                onChange={() => setTraySize('large')}
-              />
-              {trayConfig.labels.large}
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm text-text-muted">
-              <input
-                type="radio"
-                name="tray_size"
-                required
-                checked={traySize === 'medium'}
-                onChange={() => setTraySize('medium')}
-              />
-              {trayConfig.labels.medium}
-            </label>
-          </fieldset>
+          <h2 className="font-display text-lg text-silver-bright">Add your shipping address</h2>
+          <p className="text-sm text-text-muted">
+            We need this to mail your impression kit. Choose a tray size, or Not sure and we
+            send Large.
+          </p>
+          <ShippingAddressFields
+            idPrefix="order"
+            value={shipping}
+            onChange={setShipping}
+          />
           <button
             type="submit"
             disabled={busy}
             aria-busy={busy}
-            className="rounded-md bg-silver-bright px-4 py-2 text-sm font-semibold text-bg disabled:opacity-50"
+            className="min-h-11 rounded-md bg-silver-bright px-4 py-2 text-sm font-semibold text-bg disabled:opacity-50"
           >
             {busy ? 'Saving…' : 'Save address'}
           </button>
         </form>
+      )}
+
+      {!order.needs_shipping && order.shipping_address && (
+        <div className="rounded-lg border border-border p-4 text-sm">
+          <h2 className="font-display text-lg text-silver-bright">Kit shipping address</h2>
+          <p className="mt-2 text-text-muted">
+            {order.shipping_address.line1}
+            {order.shipping_address.line2 ? `, ${order.shipping_address.line2}` : ''}
+            <br />
+            {order.shipping_address.city}, {order.shipping_address.state}{' '}
+            {order.shipping_address.postal_code}
+          </p>
+          <p className="mt-2 text-silver">
+            Tray: {traySizeLabel(order.shipping_address.tray_size)}
+          </p>
+        </div>
       )}
 
       {orderOpen && (

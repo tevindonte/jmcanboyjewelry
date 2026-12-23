@@ -16,6 +16,7 @@ import {
   planDepositOrder,
   type DepositOrderLike,
 } from '@/lib/deposit-order-guard';
+import { resolveTrayChoice } from '@/lib/shipping-address';
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
@@ -46,7 +47,8 @@ export async function POST(request: Request) {
       error = 'Choose how we get your fit (mailed kit, in person, or dentist scan).';
     else if (path.includes('termsAccepted'))
       error = 'Accept the Disclaimer & Care page and Terms to continue.';
-    else if (path.includes('shippingAddress')) error = 'Shipping is collected after payment on your order link.';
+    else if (path.includes('shippingAddress'))
+      error = 'Enter the shipping address and tray size for your mailed kit.';
     else if (issue?.message) error = issue.message;
     return NextResponse.json({ error }, { status: 400 });
   }
@@ -194,8 +196,11 @@ export async function POST(request: Request) {
       terms_accepted_at: new Date().toISOString(),
       terms_accepted_ip: ip,
       shipping_address_json:
-        parsed.data.fulfillment === 'kit_mail'
-          ? JSON.stringify(parsed.data.shippingAddress ?? null)
+        parsed.data.fulfillment === 'kit_mail' && parsed.data.shippingAddress
+          ? JSON.stringify({
+              ...parsed.data.shippingAddress,
+              tray_size: resolveTrayChoice(parsed.data.shippingAddress.tray_size),
+            })
           : '',
     };
 

@@ -58,6 +58,7 @@ export async function sendOrderConfirmation(opts: {
   depositCents: number | null;
   /** When this is a mailed kit, the deposit email is the kit confirmation. */
   fulfillment?: string | null;
+  needsShippingAddress?: boolean;
 }) {
   const resend = getResend();
   const link = `${siteUrl()}/order/${opts.accessToken}`;
@@ -65,6 +66,12 @@ export async function sendOrderConfirmation(opts: {
     opts.depositCents != null
       ? `$${(opts.depositCents / 100).toFixed(0)}`
       : 'your deposit';
+  const shippingNote =
+    opts.fulfillment === 'kit_mail'
+      ? opts.needsShippingAddress
+        ? `<p>Add your shipping address on your order link so we can mail the impression kit:</p><p><a href="${link}">${link}</a></p>`
+        : `<p>We will mail the impression kit to the address you entered at checkout.</p>`
+      : '';
 
   await resend.emails.send({
     from: fromAddress(),
@@ -74,8 +81,29 @@ export async function sendOrderConfirmation(opts: {
       <p>Hey ${opts.name},</p>
       <p>Got your deposit (${deposit}). Track your order and upload mold photos here:</p>
       <p><a href="${link}">${link}</a></p>
+      ${shippingNote}
       ${turnaroundNotice()}
       ${kitImpressionNotice(opts.fulfillment)}
+      <p>Bookmark this link. You don't need an account.</p>
+    `,
+  });
+}
+
+export async function sendShippingAddressReminder(opts: {
+  to: string;
+  name: string;
+  accessToken: string;
+}) {
+  const resend = getResend();
+  const link = `${siteUrl()}/order/${opts.accessToken}`;
+  await resend.emails.send({
+    from: fromAddress(),
+    to: opts.to,
+    subject: `Add your shipping address · ${siteConfig.brandName}`,
+    html: `
+      <p>Hey ${opts.name},</p>
+      <p>We still need a shipping address to mail your impression kit. Add it here:</p>
+      <p><a href="${link}">${link}</a></p>
       <p>Bookmark this link. You don't need an account.</p>
     `,
   });

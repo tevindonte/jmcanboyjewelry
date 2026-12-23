@@ -13,8 +13,9 @@ export const trayConfig = {
   labels: {
     large: 'Large (default)',
     medium: 'Medium (smaller mouth)',
+    unsure: 'Not sure (we send Large)',
   },
-  helperText: 'Not sure? Choose Large. A slightly big tray still works.',
+  helperText: 'Not sure? Choose Not sure or Large. A slightly big tray still works.',
 } as const;
 
 export type TraySizeChoice = 'large' | 'medium';

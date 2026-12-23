@@ -41,3 +41,17 @@ export function parseShippingAddressJson(raw: unknown): ShippingAddress | null {
 export function traySizeLabel(size: 'large' | 'medium' | undefined): string {
   return traySizeChoiceLabel(size);
 }
+
+export type TrayChoice = 'large' | 'medium' | 'unsure';
+
+/** "Not sure" ships as Large. */
+export function resolveTrayChoice(choice: TrayChoice | undefined): 'large' | 'medium' {
+  return choice === 'medium' ? 'medium' : 'large';
+}
+
+export function orderNeedsShippingAddress(
+  fulfillment: unknown,
+  shippingAddressJson: unknown,
+): boolean {
+  return fulfillment === 'kit_mail' && parseShippingAddressJson(shippingAddressJson) == null;
+}

@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { findOne, getDoc, listDocs, updateDoc, createDoc, col, Query } from '@/lib/db';
 import { normalizeScanStatus } from '@/lib/scans';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import {
+  orderNeedsShippingAddress,
+  parseShippingAddressJson,
+  resolveTrayChoice,
+} from '@/lib/shipping-address';
 
 export async function GET(
   _request: Request,
@@ -62,9 +67,11 @@ export async function GET(
       tracking_number: order.tracking_number || null,
       created_at: order.$createdAt,
       design_id: order.design_id,
-      needs_shipping:
-        order.fulfillment === 'kit_mail' &&
-        !String(order.shipping_address_json || '').trim(),
+      needs_shipping: orderNeedsShippingAddress(
+        order.fulfillment,
+        order.shipping_address_json,
+      ),
+      shipping_address: parseShippingAddressJson(order.shipping_address_json),
     },
     design,
     events: events.map((e) => ({
@@ -88,12 +95,12 @@ const patchSchema = z.object({
   shippingAddress: z
     .object({
       line1: z.string().min(1).max(200),
+      line2: z.string().max(200).optional(),
       city: z.string().min(1).max(100),
       state: z.string().min(2).max(40),
       postal_code: z.string().min(3).max(20),
       country: z.string().length(2).default('US'),
-      /** Required — Large (default) or Medium (smaller mouth). */
-      tray_size: z.enum(['large', 'medium'], {
+      tray_size: z.enum(['large', 'medium', 'unsure'], {
         error: 'Choose a tray size.',
       }),
     })
@@ -127,7 +134,10 @@ export async function PATCH(
   }
 
   if (parsed.data.shippingAddress) {
-    const addr = parsed.data.shippingAddress;
+    const addr = {
+      ...parsed.data.shippingAddress,
+      tray_size: resolveTrayChoice(parsed.data.shippingAddress.tray_size),
+    };
     await updateDoc(col.orders, order.$id, {
       shipping_address_json: JSON.stringify(addr),
       fulfillment: 'kit_mail',

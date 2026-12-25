@@ -669,10 +669,10 @@ export function QuickOrderFlow({
     <div className="mx-auto max-w-lg space-y-6 px-4 py-8 sm:max-w-xl">
       <div>
         <h1 className="font-display text-2xl font-bold text-silver-bright sm:text-3xl">
-          Quick order
+          Design your grillz
         </h1>
         <p className="mt-2 text-sm text-text-muted">
-          Your grillz. Three choices. One easy order.
+          Quick order. Your grillz. Three choices. One easy order.
         </p>
         <p className="mt-1 text-xs text-steel" aria-live="polite">
           Step {stepDisplay} of {totalSteps}

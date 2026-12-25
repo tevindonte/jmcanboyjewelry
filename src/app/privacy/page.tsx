@@ -1,8 +1,14 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { siteConfig } from '@/lib/site.config';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Privacy' };
+export const metadata = pageMetadata({
+  title: 'Privacy',
+  description:
+    'How JMCANBOY Jewelry collects and uses order, mold, and contact information.',
+  path: '/privacy',
+});
 
 /**
  * DRAFT — needs review by someone qualified before launch.

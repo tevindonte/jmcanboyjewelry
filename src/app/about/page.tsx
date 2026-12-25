@@ -2,8 +2,14 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteLogo } from '@/components/SiteLogo';
 import { siteConfig } from '@/lib/site.config';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'About' };
+export const metadata = pageMetadata({
+  title: 'About',
+  description: 'About JMCANBOY Jewelry, a custom grillz maker based in Westchester, NY.',
+  path: '/about',
+  index: false,
+});
 
 /**
  * About scaffold — not linked from nav/footer until TODO copy is replaced.

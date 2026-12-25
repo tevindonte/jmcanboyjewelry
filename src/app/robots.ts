@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next';
 import { getSettings } from '@/lib/settings';
+import { absoluteUrl } from '@/lib/seo';
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const settings = await getSettings();
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
   if (!settings.site_public) {
     return {
@@ -12,7 +12,20 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   }
 
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/api'] },
-    sitemap: `${base}/sitemap.xml`,
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: [
+        '/admin',
+        '/api',
+        '/checkout',
+        '/order',
+        '/d/',
+        '/waitlist',
+        '/coming-soon',
+      ],
+    },
+    sitemap: absoluteUrl('/sitemap.xml'),
+    host: absoluteUrl('/'),
   };
 }

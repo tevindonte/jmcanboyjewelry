@@ -3,8 +3,15 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { galleryByTag, galleryHasImages } from '@/lib/gallery.config';
 import { SiteLogo } from '@/components/SiteLogo';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Gallery' };
+export const metadata = pageMetadata({
+  title: 'Gallery',
+  description:
+    'Finished custom grillz and bench process photos from JMCANBOY Jewelry.',
+  path: '/gallery',
+});
 
 export default function GalleryPage() {
   if (!galleryHasImages()) notFound();
@@ -13,6 +20,12 @@ export default function GalleryPage() {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Gallery', path: '/gallery' },
+        ])}
+      />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-16 outline-none">
         <SiteLogo className="h-10 w-auto" />

@@ -2,8 +2,14 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { siteConfig } from '@/lib/site.config';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Accessibility' };
+export const metadata = pageMetadata({
+  title: 'Accessibility',
+  description:
+    'Accessibility statement for jmcanboyjewelry.com, including WCAG 2.2 Level AA goals and how to report a barrier.',
+  path: '/accessibility',
+});
 
 export default function AccessibilityPage() {
   return (

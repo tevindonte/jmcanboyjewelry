@@ -16,8 +16,14 @@ import { getDoc, col } from '@/lib/db';
 import { parseCustomJson } from '@/lib/custom-request';
 import { toPublicCustom } from '@/lib/public-design';
 import { safeHttpUrl } from '@/lib/safe-url';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Design' };
+export const metadata = pageMetadata({
+  title: 'Saved design',
+  description: 'Private saved grillz design.',
+  path: '/d',
+  index: false,
+});
 
 export default async function DesignSharePage({
   params,

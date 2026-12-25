@@ -1,8 +1,15 @@
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteLogo } from '@/components/SiteLogo';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Care' };
+export const metadata = pageMetadata({
+  title: 'Grillz care',
+  description:
+    'How to care for custom grillz: take them out to eat and sleep, clean gently, and store dry. Notes for sterling silver, gold, and platinum.',
+  path: '/care',
+});
 
 /**
  * DRAFT care card — review before launch.
@@ -10,11 +17,19 @@ export const metadata = { title: 'Care' };
 export default function CarePage() {
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Grillz care', path: '/care' },
+        ])}
+      />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-16 outline-none">
         <SiteLogo className="h-10 w-auto" />
-        <h1 className="mt-2 font-display text-3xl font-bold text-silver-bright">Care card</h1>
-        <p className="mt-4 text-text-muted">Sterling silver grillz. Treat them like jewelry.</p>
+        <h1 className="mt-2 font-display text-3xl font-bold text-silver-bright">Grillz care</h1>
+        <p className="mt-4 text-text-muted">
+          Sterling silver, gold, and platinum grillz. Treat them like jewelry.
+        </p>
 
         <ul className="mt-10 space-y-6 text-sm leading-relaxed text-text-muted">
           <li>

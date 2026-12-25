@@ -2,8 +2,14 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { siteConfig } from '@/lib/site.config';
 import { SiteFooter } from '@/components/SiteFooter';
 import { OrderClient } from '@/components/OrderClient';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Your order' };
+export const metadata = pageMetadata({
+  title: 'Your order',
+  description: 'Private order page for a JMCANBOY Jewelry grillz order.',
+  path: '/order',
+  index: false,
+});
 
 export default async function OrderPage({
   params,

@@ -1,9 +1,12 @@
 import { SiteLogo } from '@/components/SiteLogo';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Coming soon',
-  robots: { index: false, follow: false },
-};
+  description: 'Custom grillz from JMCANBOY Jewelry. Private for now.',
+  path: '/coming-soon',
+  index: false,
+});
 
 export default function ComingSoonPage() {
   return (

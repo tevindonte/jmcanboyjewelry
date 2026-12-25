@@ -3,8 +3,15 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { BuildExperience } from '@/components/builder/BuildExperience';
 import { getFoundingSlotsRemaining, getSettings } from '@/lib/settings';
 import { getCachedPreciousSpecs } from '@/lib/foundry-rates';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Design Your Grillz' };
+export const metadata = pageMetadata({
+  title: 'Design custom grillz',
+  description:
+    'Design custom grillz online. Pick your teeth, metal, and style, then save your set. Silver, gold, and platinum. Free to design.',
+  path: '/build',
+});
 
 const NOTICES: Record<string, string> = {
   waitlist: 'We are accepting orders. Pick your teeth and reserve with your email.',
@@ -30,6 +37,12 @@ export default async function BuildPage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Design custom grillz', path: '/build' },
+        ])}
+      />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="outline-none">
         {notice && (

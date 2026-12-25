@@ -3,8 +3,15 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { siteConfig } from '@/lib/site.config';
 import { pricing } from '@/lib/pricing.config';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Disclaimer & Care' };
+export const metadata = pageMetadata({
+  title: 'Disclaimer',
+  description:
+    'JMCANBOY Jewelry makes custom removable cosmetic grillz. This is not dental work. Read impression, care, finish, and wear notes before you order.',
+  path: '/disclaimer',
+});
 
 /** Set to null to remove the age line. */
 const MIN_AGE_NOTICE: string | null = 'Customers must be 18 or older';
@@ -15,6 +22,12 @@ export default function DisclaimerPage() {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Disclaimer', path: '/disclaimer' },
+        ])}
+      />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-16 outline-none">
         <p className="text-xs text-steel-dim">Draft · needs qualified review before launch</p>

@@ -1,6 +1,12 @@
 import { redirect } from 'next/navigation';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Design Your Grillz' };
+export const metadata = pageMetadata({
+  title: 'Design custom grillz',
+  description: 'The waitlist has moved. Design your grillz on the builder.',
+  path: '/waitlist',
+  index: false,
+});
 
 /** Waitlist retired — send people to the builder. */
 export default async function WaitlistPage({

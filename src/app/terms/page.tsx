@@ -2,8 +2,14 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { siteConfig } from '@/lib/site.config';
 import { isFoundingDiscountActive, pricing } from '@/lib/pricing.config';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Terms' };
+export const metadata = pageMetadata({
+  title: 'Terms',
+  description:
+    'Terms for ordering custom grillz from JMCANBOY Jewelry, including deposits, kit fees, refunds, and turnaround.',
+  path: '/terms',
+});
 
 /**
  * DRAFT — needs review by someone qualified before launch.

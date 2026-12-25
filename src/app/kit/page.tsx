@@ -4,8 +4,15 @@ import { siteConfig } from '@/lib/site.config';
 import { pricing } from '@/lib/pricing.config';
 import { formatUsd } from '@/lib/pricing';
 import Link from 'next/link';
+import { JsonLd } from '@/components/JsonLd';
+import { breadcrumbJsonLd, kitHowToJsonLd, pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Impression kit' };
+export const metadata = pageMetadata({
+  title: 'Impression kit',
+  description:
+    'Take your own grillz impression with the JMCANBOY Jewelry kit, or send a dentist scan. Step-by-step instructions, prepaid return label, and kit fee details.',
+  path: '/kit',
+});
 
 const CONTENTS = [
   'Upper and lower impression trays (Large by default, Medium available on request)',
@@ -33,9 +40,18 @@ export default function KitPage() {
 
   return (
     <>
+      <JsonLd data={kitHowToJsonLd(STEPS)} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Impression kit', path: '/kit' },
+        ])}
+      />
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-16 outline-none">
-        <h1 className="font-display text-3xl font-bold text-silver-bright">Impression kit</h1>
+        <h1 className="font-display text-3xl font-bold text-silver-bright">
+          Impression kit for custom grillz
+        </h1>
         <p className="mt-3 text-text-muted">
           You take your own impression. We give you the materials and instructions, but we do not
           place or hold the tray. If we meet in person in {siteConfig.location}, you still place

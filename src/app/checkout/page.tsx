@@ -19,8 +19,14 @@ import {
 import { parseCustomJson } from '@/lib/custom-request';
 import { calculateServerEstimate } from '@/lib/foundry-rates';
 import { redirect } from 'next/navigation';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Checkout' };
+export const metadata = pageMetadata({
+  title: 'Checkout',
+  description: 'Pay the deposit for your custom grillz order.',
+  path: '/checkout',
+  index: false,
+});
 
 export default async function CheckoutPage({
   searchParams,

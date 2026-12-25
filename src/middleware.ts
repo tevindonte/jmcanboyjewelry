@@ -44,6 +44,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/api/webhooks') ||
     pathname.startsWith('/api/cron') ||
     pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/opengraph-image' ||
     pathname === '/favicon.ico' ||
     pathname === '/icon' ||
     pathname === '/apple-icon' ||
